@@ -191,5 +191,22 @@ if (partial.length && (verbose || gaps.length === 0)) {
 }
 
 const failed = gaps.length > 0 || doubleTranslated.length > 0;
-console.log(failed ? "\n结果：有缺口" : "\n结果：通过");
-process.exit(failed ? 1 : 0);
+
+// ---- 特技名硬门槛 ----
+// 这些词是运行时拼出来的（physics.js 里 `Os[k] + "Backflip"/"Front flip"`），
+// 扫描器抓不到，漏一条界面上就直接露英文（"Front flip +240" 就是这么来的）。
+const TRICK_TOKENS = ["Big air", "Superman", "No-hander", "Tailwhip", "Bailed", "Double ", "Triple ", "Quad ", "Backflip", "Front flip"];
+const trickGaps = [];
+for (const tok of TRICK_TOKENS) {
+  for (const l of ["zh-CN", "zh-TW"]) {
+    setLang(l, { persist: false });
+    if (tr(tok) === tok) trickGaps.push(`${JSON.stringify(tok)} 缺 ${l}`);
+  }
+}
+if (trickGaps.length) {
+  console.log("\n== 特技名没翻 ==");
+  for (const g of trickGaps) console.log("  " + g);
+}
+
+console.log(failed || trickGaps.length ? "\n结果：有缺口" : "\n结果：通过");
+process.exit(failed || trickGaps.length ? 1 : 0);

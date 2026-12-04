@@ -1206,7 +1206,10 @@ function Cd(e, t, n = ``) {
 function trickName(name) {
   const s = String(name || "");
   const m = s.match(/^(Double |Triple |Quad )?(.*)$/);
-  return tr(m?.[1] || "") + tr(m?.[2] || s);
+  const head = tr(m?.[1] || "");
+  const tail = tr(m?.[2] || s);
+  // 中文前缀后面多余的空格（“双重 前空翻”）去掉
+  return /[\u4e00-\u9fff]/.test(head) ? `${head}${tail}` : head + tail;
 }
 function trickList(names) {
   return names.map(trickName).join(" + ");
