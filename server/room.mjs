@@ -237,14 +237,25 @@ export class NightRoom extends Room {
   }
 
   onLeave(client) {
+    const wasHost = this.state.hostId === client.sessionId;
     this.state.players.delete(client.sessionId);
     this.lastHit.delete(client.sessionId);
     this.bikes.delete(client.sessionId);
     this.lastAt.delete(client.sessionId);
     this.cropClaims.delete(client.sessionId);
     this.lastMe.delete(client.sessionId);
+    // 房主关窗口 = 这一局结束（和多台真机一致：房主那台没了，房间就没了）。
+    // 以前是把太阳移交给下一个人，客机留在空荡荡的房里继续骑；现在直接散场，
+    // 客户端收到连接关闭会自动退回主界面。
+    if (wasHost && this.roomMode !== "solo" && this.state.players.size > 0) {
+      this.broadcast("hostLeft", { name: this.state.host || this.hostName });
+      this.state.hostId = "";
+      this.state.host = "";
+      this.disconnect();
+      return;
+    }
     // 房主退出：把太阳交给还在房里的人，房间不会变成没人能调时间。
-    if (this.state.hostId === client.sessionId) {
+    if (wasHost) {
       const next = [...this.state.players.entries()][0];
       this.state.hostId = next ? next[0] : "";
       this.state.host = next ? (next[1].name || "") : "";

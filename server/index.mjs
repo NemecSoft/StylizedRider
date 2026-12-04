@@ -136,7 +136,15 @@ export async function startServer({
   dataDir = path.join(root, "data"),
   open = false,
   log = console.log,
+  /** >0：主机窗口每几秒打一次 /api/host-ping，超过这个毫秒数没声就自动收摊。 */
+  idleExitMs = 0,
 } = {}) {
+  let api = null;
+  let lastHostPing = 0;
+  const shutdown = async (code = 0) => {
+    try { await api?.close?.(); } catch {}
+    setTimeout(() => process.exit(code), 120);
+  };
   const actualPort = await freePort(port);
   const assets = await createAssets(root);
   const leaderboard = createLeaderboard(dataDir);
@@ -263,6 +271,20 @@ export async function startServer({
 
       app.get("/api/health", (_req, res) => res.json({ ok: true, room: ROOM_NAME, port: actualPort }));
 
+      // 主机窗口的心跳。GUI 开着窗口时每 3 秒打一次；窗口被关掉/被强杀/崩溃，
+      // 心跳断掉，服务就自己退出——和多台真机一样，主机没了这局就没了。
+      // 网页直接打开（没有 GUI）时没人打心跳，lastHostPing 一直是 0，不会被误杀。
+      app.post("/api/host-ping", (_req, res) => {
+        lastHostPing = Date.now();
+        res.json({ ok: true });
+      });
+
+      // 主机窗口正常关闭时先走这里：落盘、断客机、退进程，比被强杀干净。
+      app.post("/api/shutdown", (_req, res) => {
+        res.json({ ok: true });
+        setImmediate(() => shutdown(0));
+      });
+
       // 调试面板的「服务器那一侧」：当前房间里服务器真正持有的状态
       app.get("/api/room", (_req, res) => {
         const room = [...rooms][0];
@@ -321,7 +343,22 @@ export async function startServer({
 
   if (open) openBrowser(`http://127.0.0.1:${actualPort}/`);
 
-  return {
+  // 主机窗口心跳看门狗：收到过心跳之后，超过 idleExitMs 没再收到就认为窗口已经没了。
+  // 从没收到过心跳时给 30 秒宽限（窗口冷启动慢），之后同样按没有窗口处理——
+  // 这样就算 GUI 因为别的原因发不出心跳，也不会留下一个没人认领的服务。
+  if (idleExitMs > 0) {
+    const startedAt = Date.now();
+    const watch = setInterval(() => {
+      const last = lastHostPing || (Date.now() - startedAt < 30_000 ? Date.now() : startedAt);
+      if (Date.now() - last <= idleExitMs) return;
+      clearInterval(watch);
+      log("主机窗口已经不在（心跳中断），服务自动退出");
+      shutdown(0);
+    }, 1000);
+    watch.unref?.();
+  }
+
+  return (api = {
     game,
     port: actualPort,
     instanceId,
@@ -338,5 +375,5 @@ export async function startServer({
       try { profileStore.flush(); } catch {}
       try { leaderboard.flush(); } catch {}
     },
-  };
+  });
 }

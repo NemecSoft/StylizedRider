@@ -4,7 +4,7 @@ import { startServer } from "./index.mjs";
 import { discoverFor } from "./lan.mjs";
 
 function parseArgs(argv) {
-  const out = { port: 0, host: "", open: null, find: false, serve: false, help: false };
+  const out = { port: 0, host: "", open: null, find: false, serve: false, help: false, idleExit: 0 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--find") out.find = true;
@@ -13,6 +13,7 @@ function parseArgs(argv) {
     else if (a === "--no-open") out.open = false;
     else if (a === "--port") out.port = Number(argv[++i]) || 0;
     else if (a === "--host") out.host = argv[++i] || "";
+    else if (a === "--exit-when-idle") out.idleExit = Math.max(0, Number(argv[++i]) || 0) * 1000;
     else if (a === "--help" || a === "-h") out.help = true;
     else if (/^\d+$/.test(a)) out.port = Number(a);
   }
@@ -84,6 +85,7 @@ export async function main({ defaultOpen = false, root: rootHint = "" } = {}) {
     host: args.host || process.env.HOST || "0.0.0.0",
     dataDir: path.join(root, "data"),
     open: args.open ?? defaultOpen,
+    idleExitMs: args.idleExit,
   });
 
   const stop = async () => {

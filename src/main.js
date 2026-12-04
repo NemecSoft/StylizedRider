@@ -2088,7 +2088,7 @@ function uf(e) {
       (2 * Math.tan((hu.fov * Gt) / 2)) /
       (vu.height * (hu.view && hu.view.enabled ? hu.view.fullHeight / hu.view.height : 1)));
   let a = Nu ? Nu.scene : null;
-  a || (ju.retarget(t, n), ju.work(Z.loading ? 30 : Z.manual ? 12 : vo.touch ? 3 : 4.5), ju.cull(hu)),
+  a || (ju.retarget(t, n), ju.work(Z.loading ? 24 : Z.manual ? 10 : vo.touch ? 2.5 : 3.5), ju.cull(hu)),
     hu.updateMatrixWorld(),
     gu.update(hu);
   let o = Z.state === `title` && Z.titleMix >= 0.999 && !Z.loading;
@@ -2181,6 +2181,6 @@ uf(0.001),
   requestAnimationFrame(pf);
 
 if (new URLSearchParams(location.search).has(`debug`))
-  window.__nr = { Pu, X, Q, game: Z, room: Pu.debug, Mu, Wu, vu, fu, pu, gu, tr, refreshColors: refreshColorPanel, pickSlot: pickRiderSlot };
+  window.__nr = { Pu, X, Q, game: Z, room: Pu.debug, Mu, Wu, vu, fu, pu, gu, ju, tr, refreshColors: refreshColorPanel, pickSlot: pickRiderSlot };
 
 export { cu, Y, lu, uu, du, fu, pu, mu, hu, gu, _u, vu, yu, bu, xu, wu, Eu, Du, Ou, ku, Au, ju, X, Mu, Nu, Pu, Fu, Iu, Lu, Ru, zu, Bu, Vu, Hu, Uu, Wu, Gu, Ku, qu, Ju, Z, Yu, Xu, Zu, Qu, $u, ed, td, nd, rd, id, ad, od, sd, cd, ld, ud, dd, fd, pd, md, hd, gd, _d, Q, $, vd, yd, bd, xd, Sd, Cd, wd, Td, Ed, Dd, Od, kd, Ad, jd, Md, Nd, Pd, Fd, Id, Ld, Rd, zd, Bd, Vd, Hd, Ud, Wd, Gd, Kd, qd, Jd, Yd, Xd, Zd, Qd, $d, ef, tf, nf, rf, af, of, sf, cf, lf, uf, df, pf };

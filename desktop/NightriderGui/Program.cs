@@ -15,6 +15,10 @@ internal static class Program
     private const int PreferredPort = 8070;
     private static Process? _serverProcess;
     private static StreamWriter? _serverLog;
+    // 这一扇窗是不是“房主”：自己起的服务、或者接管了本机已有的服务，关窗时由它把服务关掉。
+    // --no-server 的窗口（多开测试里的客机）不碰服务，关掉自己就行。
+    private static bool _ownsServer;
+    private static int _serverPort = PreferredPort;
 
     /// <summary>
     /// 命令行参数。平时双击运行不需要任何参数；联机测试时用它把窗口摆成互不遮挡的网格。
@@ -186,6 +190,10 @@ internal static class Program
                 }
                 port = target;
             }
+            // 走到这里，服务要么是这扇窗刚起的，要么是本机已有的：都算它当房主，
+            // 关窗就把服务一起带走（客机窗口用 --no-server，不会碰这里）。
+            _ownsServer = true;
+            _serverPort = port;
         }
 
         // WebView2 locks its browser profile folder to one process. A second copy of the game
@@ -209,7 +217,7 @@ internal static class Program
             }
             try
             {
-                RunWindow($"http://127.0.0.1:{port}/", userData, opt);
+                RunWindow($"http://127.0.0.1:{port}/", userData, opt, port);
             }
             finally
             {
@@ -229,7 +237,7 @@ internal static class Program
         }
     }
 
-    private static void RunWindow(string url, string userData, Options opt)
+    private static void RunWindow(string url, string userData, Options opt, int port)
     {
         Directory.CreateDirectory(userData);
         using var form = new Form
@@ -387,6 +395,17 @@ internal static class Program
                 core.Navigate(url);
                 WebLog("navigate " + url);
                 form.BeginInvoke(new Action(NudgeWebView));
+
+                // 心跳：窗口还开着，就每 3 秒告诉服务一声。窗口被强杀/崩溃、来不及走
+                // /api/shutdown 时，服务 10 秒没收到心跳会自己退出，不会留个幽灵服务器占着房间。
+                var beat = new System.Windows.Forms.Timer { Interval = 3000 };
+                beat.Tick += (_, _) =>
+                {
+                    if (form.IsDisposed) { beat.Stop(); return; }
+                    ThreadPool.QueueUserWorkItem(_ => PingHost(port));
+                };
+                form.FormClosed += (_, _) => { beat.Stop(); beat.Dispose(); };
+                beat.Start();
             }
             catch (Exception ex)
             {
@@ -434,7 +453,7 @@ internal static class Program
             var psi = new ProcessStartInfo
             {
                 FileName = serverPath,
-                Arguments = $"--serve --no-open --host 0.0.0.0 --port {port}",
+                Arguments = $"--serve --no-open --host 0.0.0.0 --port {port} --exit-when-idle 10",
                 WorkingDirectory = workDir,
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -556,10 +575,20 @@ internal static class Program
         try { _serverLog?.Flush(); } catch { }
         try { _serverLog?.Dispose(); } catch { }
         _serverLog = null;
+        if (!_ownsServer) return;
+        _ownsServer = false;
+        // 先请服务自己收摊（落盘 → 断客机 → 退进程），比强杀干净：
+        // 强杀会跳过存档器 250–400 ms 的去抖写盘。
+        try
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromMilliseconds(1500) };
+            PostEmpty(client, $"http://127.0.0.1:{_serverPort}/api/shutdown");
+        }
+        catch { }
         if (_serverProcess is null) return;
         try
         {
-            if (!_serverProcess.HasExited)
+            if (!_serverProcess.WaitForExit(2500))
             {
                 _serverProcess.Kill();
                 _serverProcess.WaitForExit(2000);
@@ -567,5 +596,26 @@ internal static class Program
         }
         catch { }
         _serverProcess = null;
+    }
+
+    /// <summary>主机窗口心跳：告诉服务“窗口还在”，别自己退。</summary>
+    private static void PingHost(int port)
+    {
+        try
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromMilliseconds(1500) };
+            PostEmpty(client, $"http://127.0.0.1:{port}/api/host-ping");
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// .NET Framework 的 HttpClient.PostAsync(uri, null) 会直接抛 ArgumentNullException，
+    /// 心跳/关机请求因此曾经发不出去（服务收不到消息，超时后被强杀）。统一给个空 body。
+    /// </summary>
+    private static void PostEmpty(HttpClient client, string url)
+    {
+        using var body = new StringContent("");
+        client.PostAsync(url, body).GetAwaiter().GetResult();
     }
 }

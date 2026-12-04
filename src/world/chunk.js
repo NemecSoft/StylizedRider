@@ -180,13 +180,17 @@ var bo = 2,
       let a = i.ci * bo + (t.k % bo),
         o = i.cj * bo + Math.floor(t.k / bo),
         s = De(a, o);
-      for (; t.hi < s.houses.length; ) if ((Fe(n, s.houses[t.hi++], s), performance.now() > e)) return;
-      if ((qe(n, s), we(n, s), n.nv > 0)) {
+      if (!t.ph) {
+        for (; t.hi < s.houses.length; ) if ((Fe(n, s.houses[t.hi++], s), performance.now() > e)) return;
+        (qe(n, s), we(n, s), (t.ph = 1));
+        if (performance.now() > e) return;
+      }
+      if (n.nv > 0) {
         let e = this.solid(n, i.x, i.z);
         (e.visible = !1), i.near.push(e), this.group.add(e);
       }
       for (let e of [v(`x`, a, o), v(`z`, a, o)]) Be(r, e);
-      if ((Ht(r, s), t.k++, (t.hi = 0), (t.fresh = !0), t.k >= 4)) {
+      if ((Ht(r, s), t.k++, (t.hi = 0), (t.ph = 0), (t.fresh = !0), t.k >= 4)) {
         if (r.nv > 0) {
           let e = new Mesh(r.build(), this.walkerMat);
           e.position.set(i.x, 0, i.z),
@@ -245,12 +249,12 @@ var bo = 2,
         }
         this.stepJob();
       } while (performance.now() < t);
-      for (; performance.now() < t; ) {
+      for (let e = 0; e < 2 && performance.now() < t; e++) {
         if (!this.njob) {
           let e = this.nearQueue.shift();
           if (!e) break;
           if (e.nearReady || this.chunks.get(e.ci * 65536 + e.cj) !== e) continue;
-          this.njob = { chunk: e, k: 0, hi: 0, fresh: !0 };
+          this.njob = { chunk: e, k: 0, hi: 0, ph: 0, fresh: !0 };
         }
         this.stepNear(t);
       }

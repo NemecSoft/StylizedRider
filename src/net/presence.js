@@ -804,7 +804,11 @@ function nl({
       }
       // 近处队友直接外推到“现在”，和自机使用同一个渲染时刻；
       // 不再把远端固定在 0.3 s 前，否则两边都会觉得自己比对方靠前。
-      const dly = rec.d < 20 ? now + 0.02 : delay;
+      // 20 / 35 m 之间做连续过渡：硬切会让队友在跨过 20 m 时瞬间前后跳一米多，
+      // 追车时正是“一卡一卡”的来源。
+      const nearK = Math.min(1, Math.max(0, (rec.d - 20) / 15));
+      rec.nearK = rec.nearK == null ? nearK : rec.nearK + (nearK - rec.nearK) * Math.min(1, dt * 3);
+      const dly = rec.nearK >= 0.999 ? delay : now + 0.02 + (delay - (now + 0.02)) * rec.nearK;
       oe(rec, re(rec, dly), dt, player);
     }
 

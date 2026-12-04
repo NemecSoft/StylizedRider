@@ -50,6 +50,11 @@ function Fc(t, { onPick: n, onNext: r }) {
   }
   let l = 0,
     u = 1;
+  // 底图缓存：街道/房屋多边形每帧重画很贵（约 1/6 的单帧 CPU），
+  // 改成只在中心位移够多、缩放变化时才重画，其余帧直接贴图。
+  const base = document.createElement(`canvas`);
+  let baseU = 0,
+    baseKey = ``;
   function d() {
     let e = a.clientWidth || 208,
       t = Math.min(window.devicePixelRatio || 1, 2);
@@ -118,31 +123,38 @@ function Fc(t, { onPick: n, onNext: r }) {
         j = (e, t) => E * e + D * t + A,
         M = (e, t) => O * e + k * t + ee;
       s.setTransform(u, 0, 0, u, 0, 0),
-        s.clearRect(0, 0, b, b),
-        s.save(),
-        s.beginPath(),
-        s.rect(0, 0, b, b),
-        s.clip(),
-        (s.fillStyle = Tc.street),
-        s.fillRect(0, 0, b, b),
-        s.setTransform(u * E, u * O, u * D, u * k, u * A, u * ee);
+        s.clearRect(0, 0, b, b);
       let N = Math.ceil((f + 40) / 60),
         te = e(r.gx),
         ne = nt(r.gz);
-      for (let e = te - N; e <= te + N; e++)
-        for (let t = ne - N; t <= ne + N; t++) {
-          let n = Mc(e, t);
-          (s.fillStyle = Tc[n.kind]),
-            s.fill(n.ground),
-            n.olives && ((s.fillStyle = Tc.olive), s.fill(n.olives)),
-            n.cypresses && ((s.fillStyle = Tc.cypress), s.fill(n.cypresses)),
-            n.houses &&
-              ((s.fillStyle = Tc.house),
-              s.fill(n.houses),
-              n.ridges && ((s.strokeStyle = Tc.roofLine), (s.lineWidth = 0.9 / S), s.stroke(n.ridges))),
-            n.hall && ((s.fillStyle = Tc.hall), s.fill(n.hall)),
-            n.water && ((s.fillStyle = Tc.water), s.fill(n.water));
-        }
+      if (u !== baseU || base.width !== Math.round(b * u)) {
+        (baseU = u), (base.width = Math.round(b * u)), (base.height = Math.round(b * u)), (baseKey = ``);
+      }
+      const wantKey = `${Math.round(r.wx / 0.75)}:${Math.round(r.wz / 0.75)}:${(f / 0.05).toFixed(0)}:${b}:${u}`;
+      if (wantKey !== baseKey) {
+        baseKey = wantKey;
+        const g2 = base.getContext(`2d`);
+        g2.setTransform(u, 0, 0, u, 0, 0),
+          g2.clearRect(0, 0, b, b),
+          (g2.fillStyle = Tc.street),
+          g2.fillRect(0, 0, b, b),
+          g2.setTransform(u * E, u * O, u * D, u * k, u * A, u * ee);
+        for (let e2 = te - N; e2 <= te + N; e2++)
+          for (let t2 = ne - N; t2 <= ne + N; t2++) {
+            let n2 = Mc(e2, t2);
+            (g2.fillStyle = Tc[n2.kind]),
+              g2.fill(n2.ground),
+              n2.olives && ((g2.fillStyle = Tc.olive), g2.fill(n2.olives)),
+              n2.cypresses && ((g2.fillStyle = Tc.cypress), g2.fill(n2.cypresses)),
+              n2.houses &&
+                ((g2.fillStyle = Tc.house),
+                g2.fill(n2.houses),
+                n2.ridges && ((g2.strokeStyle = Tc.roofLine), (g2.lineWidth = 0.9 / S), g2.stroke(n2.ridges))),
+              n2.hall && ((g2.fillStyle = Tc.hall), g2.fill(n2.hall)),
+              n2.water && ((g2.fillStyle = Tc.water), g2.fill(n2.water));
+          }
+      }
+      s.setTransform(1, 0, 0, 1, 0, 0), s.drawImage(base, 0, 0), s.setTransform(u, 0, 0, u, 0, 0);
       if (y && i.arrivedFor < 0 && i.trail.length) {
         s.beginPath(), s.moveTo(r.wx, r.wz);
         let e = i.trail;
