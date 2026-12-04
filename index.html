@@ -315,11 +315,18 @@
           <h3>View</h3>
           <div class="volume"><span>Zoom</span><input id="set-zoom" type="range" min="60" max="240" step="5" /><b id="set-zoom-label">100%</b></div>
           <p class="settings-note">Mouse wheel also zooms while riding; this slider sets how far the camera sits by default.</p>
+          <div class="seg" role="radiogroup" aria-label="Render scale" id="set-quality">
+            <button type="button" data-quality="1" role="radio" aria-checked="true">Standard</button>
+            <button type="button" data-quality="1.25" role="radio">Crisp 125%</button>
+            <button type="button" data-quality="1.5" role="radio">Fine 150%</button>
+          </div>
+          <p class="settings-note">Render scale: higher is sharper and heavier on the GPU. The game never lowers it on its own.</p>
+          <label class="check"><input id="set-fps" type="checkbox" /> Show frame rate</label>
         </section>
         <section>
           <h3>Rider colour</h3>
           <div id="set-colors" class="color-grid" role="radiogroup" aria-label="Rider colour"></div>
-          <p class="settings-note" id="set-colors-note">Sixteen colours, one rider each: a colour someone already wears belongs to them.</p>
+          <p class="settings-note" id="set-colors-note">Sixteen colours, one rider each. A colour someone already wears belongs to them.</p>
         </section>
         <section>
           <h3>Time of day</h3>
@@ -363,6 +370,8 @@
 
     <!-- 加载层：调色 -->
     <div id="loading"><div class="pulse"></div><span>mixing the paint…</span></div>
+    <!-- 帧率读数：设置里打开才显示（不自动降画质，但至少要能看见现在多少帧） -->
+    <div id="fps" aria-hidden="true"></div>
     <!-- 致命错误时显示的地方（WebGL2 缺失等） -->
     <div id="fatal" class="hidden"></div>
   </body>

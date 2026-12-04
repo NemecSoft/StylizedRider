@@ -34,7 +34,7 @@ import { initI18n, tr } from "./i18n.js";
 import { active as activeProfile, syncProfiles, localizeDefaultName, update as updateProfile, addOrbs, addDelivery, addDistance, startRide as startProfileRide } from "./game/profile.js";
 import { SLOTS as RIDER_SLOTS } from "../shared/riderPalette.mjs";
 import { initProfileUI, profileSelectedSlot, closeProfiles } from "./ui/profile-ui.js";
-import { initSettings, isSettingsOpen, closeSettings, syncTime, syncColors, bindColorPicker } from "./ui/settings.js";
+import { initSettings, isSettingsOpen, closeSettings, syncTime, syncColors, bindColorPicker, settings as readSettings } from "./ui/settings.js";
 import { dayFactor, twilightFactor } from "./game/tod.js";
 import { unlockMusic, setMusicMode, setMuted, suspend as suspendMusic, resume as resumeMusic } from "./audio/music.js";
 import { fo, uo } from "./render/brushMaterial.js";
@@ -282,9 +282,17 @@ let cycleUiT = 0;
 
 const cropKind = (crop) => (crop === CROP_SUN ? "s" : "o");
 
-/** 现在路上长的东西在提示里叫什么。 */
+/**
+ * 现在路上长的东西叫什么。
+ * 注意：拼进整句提示里必须用**英文原词**，让 i18n 的 PATTERNS 认出整句再翻译；
+ * 直接塞已翻译的词会让正则匹配不上，出现「To 教堂 — follow the 向日葵」这种半英半中的句子。
+ */
 function cropWord() {
   return tr(localCycle.crop === CROP_SUN ? "sunflowers" : "orbs");
+}
+
+function cropWordEn() {
+  return localCycle.crop === CROP_SUN ? "sunflowers" : "orbs";
 }
 
 /** 换季 / 跨过 500 时说一句话。 */
@@ -1024,6 +1032,17 @@ Y(`finish-yes`).addEventListener(`click`, md),
     },
   }),
   initSettings(),
+  window.addEventListener(`nr:quality`, (e) => {
+    // ?q= 是调试专用，写了就以 URL 为准，别被设置面板覆盖。
+    if (cu.has(`q`)) return;
+    const q = clamp(Number(e.detail) || 1, 0.6, 2);
+    if (Math.abs(q - Z.quality) < 0.001) return;
+    Z.quality = q;
+    Qu(); // 画质就是像素比，重算一次视口即可，不需要重建任何资源
+  }),
+  // initSettings() 里那次 syncQuality 早于上面这行监听器，所以这里补发一次，
+  // 让存档里的渲染比例在启动时就生效。
+  window.dispatchEvent(new CustomEvent(`nr:quality`, { detail: readSettings().quality })),
   bindColorPicker({ rows: colorRowsNow, pick: pickRiderSlot }),
   window.addEventListener(`nr:profile`, (e) => {
     const p = e.detail;
@@ -1389,7 +1408,7 @@ var zd = (e) => (e.type === `steeple` && !e.home ? `the steeple of ${e.name}` : 
 function Bd(e) {
   Z.state === `ride` &&
     Wu.choose(e, X) &&
-    ((Y(`guide-label`).textContent = e.name), _d(`To ${zd(e)} — follow the ${cropWord()}`, 3400), Gu.jump());
+    ((Y(`guide-label`).textContent = e.name), _d(`To ${zd(e)} — follow the ${cropWordEn()}`, 3400), Gu.jump());
 }
 
 window.addEventListener(`keydown`, (e) => {
@@ -1488,7 +1507,7 @@ function Vd(e) {
   if (Wu.arrivedFor > 4.2 && t) {
     Wu.start(X);
     let e = Wu.target;
-    (Y(`guide-label`).textContent = e.name), _d(`Next: ${zd(e)} — carry your ${cropWord()} there`);
+    (Y(`guide-label`).textContent = e.name), _d(`Next: ${zd(e)} — carry your ${cropWordEn()} there`);
   }
   if (X.trick && Z.theater) X.trick.clean ? Gu.trick(X.trick.points) : Gu.bail(), (X.trick = null);
   else if (X.trick) {
@@ -2076,11 +2095,41 @@ function uf(e) {
 
 var df = performance.now();
 var uiT = 0;
+// 帧率读数：滚动 0.5 秒统计一次。只在设置里勾了「显示帧率」时才写 DOM，
+// 但统计一直在跑——出问题时打开开关就能立刻看到，不用先重载一局。
+var fpsFrames = 0;
+var fpsElapsed = 0;
+var fpsWorst = 0;
+
+function paintFps() {
+  const el = Y(`fps`);
+  if (!el || !document.body.classList.contains(`show-fps`)) return;
+  const fps = fpsElapsed > 0 ? fpsFrames / fpsElapsed : 0;
+  const ms = fps > 0 ? 1000 / fps : 0;
+  const peak = fpsWorst > 0 ? ` · ${(fpsWorst * 1000).toFixed(0)}ms` : ``;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(Z.view.W * dpr * Z.quality);
+  const h = Math.round(Z.view.H * dpr * Z.quality);
+  // 纯数字读数，不掺任何要翻译的词：一个角标不该为了文案去改四份语言表。
+  el.textContent = `${fps.toFixed(0)}fps ${ms.toFixed(1)}ms${peak}\n${w}×${h} ×${Z.quality.toFixed(2)}`;
+}
 
 function pf(e) {
   requestAnimationFrame(pf);
   let t = (e - df) / 1e3;
   df = e;
+  // 计数放在所有提前 return 之前：暂停/贴图加载时也要能看出"没在跑"。
+  if (t > 0) {
+    fpsFrames++;
+    fpsElapsed += t;
+    if (t > fpsWorst && t < 1) fpsWorst = t;
+    if (fpsElapsed >= 0.5) {
+      paintFps();
+      fpsFrames = 0;
+      fpsElapsed = 0;
+      fpsWorst = 0;
+    }
+  }
   if (t <= 0 || Z.manual) return;
   // 设置面板打开时世界暂停（uf 收到 0），但色板这类界面数据还得刷新：
   // 别人换色/进房会让某个颜色变灰，玩家得当场看见。

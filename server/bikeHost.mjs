@@ -12,6 +12,9 @@ import { installDomShim } from "../shared/domShim.mjs";
 
 let BikeClass = null;
 let spawn = null;
+/** 世界坐标 → 街道格子。作物 key 里存的就是格子号，服务器用它做距离校验。 */
+let cellOfX = null;
+let cellOfZ = null;
 
 export const bikeReady = (async () => {
   installDomShim();
@@ -20,6 +23,8 @@ export const bikeReady = (async () => {
   const world = await import("../src/world/kitlib.js");
   const b = world.Z?.bike || { gx: 0, gz: 60, heading: -Math.PI / 2 };
   spawn = { gx: Number(b.gx) || 0, gz: Number(b.gz) || 0, heading: Number(b.heading) || 0 };
+  cellOfX = world.$ || null;
+  cellOfZ = world.it || null;
   return true;
 })().catch((err) => {
   console.error("[bikeHost] 物理模块加载失败，服务器将退化为只同步状态：", err);
@@ -47,4 +52,13 @@ export function makeBike(x, z, heading) {
 
 export function hasBike() {
   return !!BikeClass;
+}
+
+/** 世界坐标落在第几格街道。物理模块没装上时返回 null（调用方按“校验不了”处理）。 */
+export function cellOf(gx, gz) {
+  if (!cellOfX || !cellOfZ) return null;
+  const i = cellOfX(gx);
+  const j = cellOfZ(gz);
+  if (!Number.isFinite(i) || !Number.isFinite(j)) return null;
+  return { i, j };
 }

@@ -9,7 +9,9 @@ import { formatHour } from "../game/tod.js";
 import { SLOTS } from "../../shared/riderPalette.mjs";
 
 const KEY = "nightrider-settings-v1";
-const DEFAULTS = { display: "window", music: true, volume: 0.55, muted: false, zoom: 1 };
+const KEY_BAK = "nightrider-settings-v1.bak";
+const KEY_VERSION = 2;
+const DEFAULTS = { display: "window", music: true, volume: 0.55, muted: false, zoom: 1, quality: 1, showFps: false };
 let state = { ...DEFAULTS };
 let bound = false;
 let todHour = 10.5;
@@ -20,22 +22,48 @@ let colorRows = () => [];
 let colorPick = () => {};
 let colorConnected = false;
 
-function load() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
-    state = { ...DEFAULTS, ...(raw && typeof raw === "object" ? raw : {}) };
-  } catch {
-    state = { ...DEFAULTS };
+function parseSettings(raw) {
+  if (!raw) return null;
+  const data = JSON.parse(raw);
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    const v = Math.floor(Number(data.version) || 1);
+    if (v > KEY_VERSION) return null; // 更高版本写的：别覆盖，用默认值跑
+    return data.settings && typeof data.settings === "object" ? data.settings : data;
   }
+  return null;
+}
+
+function load() {
+  let raw = null;
+  try {
+    raw = parseSettings(localStorage.getItem(KEY));
+  } catch (err) {
+    console.warn("[settings] 设置读取失败：", err?.message || err);
+  }
+  if (!raw) {
+    try {
+      raw = parseSettings(localStorage.getItem(KEY_BAK));
+      if (raw) console.warn("[settings] 已用备份设置恢复");
+    } catch {}
+  }
+  state = { ...DEFAULTS, ...(raw && typeof raw === "object" ? raw : {}) };
   if (!["window", "fullscreen", "borderless"].includes(state.display)) state.display = "window";
   state.volume = Math.max(0, Math.min(1, Number(state.volume) || DEFAULTS.volume));
   state.music = state.music !== false;
   state.muted = !!state.muted;
   state.zoom = Math.max(0.6, Math.min(2.4, Number(state.zoom) || 1));
+  state.quality = Math.max(0.6, Math.min(2, Number(state.quality) || 1));
+  state.showFps = state.showFps === true;
 }
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  try {
+    const prev = localStorage.getItem(KEY);
+    if (prev) {
+      try { JSON.parse(prev); localStorage.setItem(KEY_BAK, prev); } catch {}
+    }
+    localStorage.setItem(KEY, JSON.stringify({ version: KEY_VERSION, settings: state }));
+  } catch {}
 }
 
 export function settings() {
@@ -97,6 +125,22 @@ function syncView() {
   window.dispatchEvent(new CustomEvent("nr:viewzoom", { detail: state.zoom }));
 }
 
+/** 渲染比例：只往上加（100 / 125 / 150%），不做自动降画质。 */
+function syncQuality() {
+  for (const b of document.querySelectorAll("[data-quality]")) {
+    const on = Math.abs(Number(b.dataset.quality) - state.quality) < 0.01;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  window.dispatchEvent(new CustomEvent("nr:quality", { detail: state.quality }));
+}
+
+function syncFps() {
+  const box = document.getElementById("set-fps");
+  if (box) box.checked = state.showFps === true;
+  document.body.classList.toggle("show-fps", state.showFps === true);
+}
+
 function syncLang() {
   for (const b of document.querySelectorAll("[data-lang]")) {
     b.classList.toggle("on", b.dataset.lang === currentLang());
@@ -139,6 +183,8 @@ export function openSettings(mode = "title") {
   syncAudio();
   syncLang();
   syncView();
+  syncQuality();
+  syncFps();
   syncTime(todHour, todHost, todConnected);
   syncColors(colorRows(), colorConnected);
 }
@@ -228,6 +274,20 @@ export function initSettings() {
     syncView();
     save();
   });
+  for (const b of document.querySelectorAll("[data-quality]")) {
+    b.addEventListener("click", () => {
+      const q = Math.max(0.6, Math.min(2, Number(b.dataset.quality) || 1));
+      if (q === state.quality) return;
+      state.quality = q;
+      syncQuality();
+      save();
+    });
+  }
+  document.getElementById("set-fps")?.addEventListener("change", (e) => {
+    state.showFps = !!e.target.checked;
+    syncFps();
+    save();
+  });
   document.getElementById("set-tod")?.addEventListener("input", (e) => {
     const slider = e.target;
     if (slider.disabled) return;
@@ -265,6 +325,8 @@ export function initSettings() {
   applyDisplay(state.display, { persist: false });
   syncLang();
   syncView();
+  syncQuality();
+  syncFps();
   syncColors(colorRows(), colorConnected);
   window.addEventListener("nr:lang", syncLang);
 }

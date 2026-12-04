@@ -159,15 +159,17 @@ export async function startServer({
       app.use(express.json({ limit: "32kb" }));
 
       app.get("/api/leaderboard", (_req, res) => {
-        res.json({ top: leaderboard.top(), count: leaderboard.count });
+        res.json({ top: leaderboard.top(), count: leaderboard.count, warning: leaderboard.warning });
       });
 
       app.post("/api/leaderboard", (req, res) => {
         const body = req.body || {};
         if (body?.action === "start") {
-          return res.json({ ok: true, token: leaderboard.issueToken() });
+          const issued = leaderboard.issueToken(req.ip || "");
+          if (!issued.ok) return res.status(issued.code || 429).json(issued);
+          return res.json(issued);
         }
-        const result = leaderboard.submit(body);
+        const result = leaderboard.submit(body, req.ip || "");
         if (!result.ok) return res.status(result.code || 400).json(result);
         res.json(result);
       });
@@ -176,7 +178,16 @@ export async function startServer({
         res.json(profileStore.read());
       });
 
+      // 档案写入限流：正常客户端一秒最多写一两次（本地去抖 1 s），
+      // 这里给到 30 次/分钟，够用；被刷时直接 429，不让人把所有人的档案反复覆盖。
+      const profileWrites = new Map();
       app.post("/api/profiles", (req, res) => {
+        const ip = req.ip || "";
+        const now = Date.now();
+        const list = (profileWrites.get(ip) || []).filter((t) => now - t < 60_000);
+        if (list.length >= 30) return res.status(429).json({ ok: false, message: "too many profile writes" });
+        list.push(now);
+        profileWrites.set(ip, list);
         res.json(profileStore.write(req.body || {}));
       });
 
@@ -316,8 +327,16 @@ export async function startServer({
     instanceId,
     close: async () => {
       discovery.stop();
+      // 先落盘再关网络：存档器有 250–400 ms 去抖，GUI 关窗若强杀进程会把这段写丢掉。
+      try { profileStore.flush(); } catch {}
+      try { leaderboard.flush(); } catch {}
       await game.gracefullyShutdown(false);
       httpServer.close();
+    },
+    /** 只落盘、不关服务（GUI 收到关闭请求时可以先把数据写稳）。 */
+    flush: () => {
+      try { profileStore.flush(); } catch {}
+      try { leaderboard.flush(); } catch {}
     },
   };
 }

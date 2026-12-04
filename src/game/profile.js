@@ -13,7 +13,10 @@ import { tr } from "../i18n.js";
 import { SLOTS, SLOT_COUNT, slotOf, slotFor } from "../../shared/riderPalette.mjs";
 
 const STORE = "nightrider-profiles-v1";
+const STORE_BAK = "nightrider-profiles-v1.bak";
 const ACTIVE = "nightrider-active-profile";
+/** 存档版本。数组格式是老版（v1），对象格式从 v2 开始带版本号。 */
+const STORE_VERSION = 2;
 /** 旧接口：只关心色相的调用方（CSS 圆点等）用它取 16 个槽位的色相。 */
 export const HUES = SLOTS.map((s) => s.hue);
 export { SLOTS, SLOT_COUNT };
@@ -130,14 +133,48 @@ function normalize(p) {
   return out;
 }
 
-function load() {
+/**
+ * 读存档。三种格式都认：
+ *   v1 裸数组（老版本）→ 直接当 profiles；
+ *   v2 { version, profiles, activeId }；
+ *   更高版本 → 不读，返回 null 让上层决定（不覆盖）。
+ * 主键读坏了就退到 .bak；两个都坏才返回空。
+ */
+function readStore(key) {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE) || "[]");
-    all = Array.isArray(raw) ? raw.map(normalize) : [];
-    hadLocal = all.length > 0;
-  } catch {
-    all = [];
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return { version: 1, profiles: parsed, activeId: "" };
+    if (parsed && typeof parsed === "object") {
+      const v = Math.floor(Number(parsed.version) || 1);
+      if (v > STORE_VERSION) {
+        console.warn(`[profiles] 本地存档版本 v${v} 高于本程序（v${STORE_VERSION}），已停止读取`);
+        return { version: v, profiles: null, activeId: "" };
+      }
+      return { version: v, profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [], activeId: String(parsed.activeId || "") };
+    }
+  } catch (err) {
+    console.warn(`[profiles] 读取 ${key} 失败：`, err?.message || err);
   }
+  return null;
+}
+
+function load() {
+  let store = readStore(STORE);
+  if (store && store.profiles === null) {
+    // 更新的版本写的存档：不要覆盖它，只在本会话里用空档案兜底。
+    store = null;
+  }
+  if (!store || !store.profiles?.length) {
+    const bak = readStore(STORE_BAK);
+    if (bak?.profiles?.length) {
+      store = bak;
+      console.warn("[profiles] 主存档为空或损坏，已用备份恢复");
+    }
+  }
+  all = (store?.profiles || []).map(normalize);
+  hadLocal = all.length > 0;
   if (!all.length) {
     let name = "";
     let slot = 0;
@@ -156,21 +193,51 @@ function load() {
   save();
 }
 
+function writeNow() {
+  try {
+    const prev = localStorage.getItem(STORE);
+    if (prev) {
+      try { JSON.parse(prev); localStorage.setItem(STORE_BAK, prev); } catch {}
+    }
+    localStorage.setItem(STORE, JSON.stringify({ version: STORE_VERSION, profiles: all, activeId }));
+    localStorage.setItem(ACTIVE, activeId);
+    const p = active();
+    if (p) {
+      localStorage.setItem("nightrider-name", p.name);
+      localStorage.setItem("nightrider-hue", String(p.hue));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(STORE, JSON.stringify(all));
-      localStorage.setItem(ACTIVE, activeId);
-      const p = active();
-      if (p) {
-        localStorage.setItem("nightrider-name", p.name);
-        localStorage.setItem("nightrider-hue", String(p.hue));
-      }
-    } catch {}
+    writeNow();
     queuePush();
   }, 0);
 }
+
+/**
+ * 立即落盘（不等 setTimeout）。关窗 / 切后台 / 进剧场前调用，
+ * 避免「刚攒的里程还在 0 ms 定时器里，进程就没了」。
+ */
+export function flush() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  return writeNow();
+}
+
+// 关窗 / 切到别的窗口：把还压在 0 ms 定时器里的那次写立刻落盘。
+// WebView2 关闭窗口时 pagehide 一定会来，比靠定时器可靠。
+try {
+  window.addEventListener("pagehide", () => flush());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flush();
+  });
+} catch {}
 
 /** 把档案同步到 exe 旁边的 data/profiles.json；失败不影响本地游玩。 */
 function queuePush() {
@@ -193,6 +260,7 @@ export async function syncProfiles() {
     const r = await fetch("/api/profiles", { cache: "no-store" });
     if (!r.ok) return;
     const data = await r.json();
+    if (data?.warning) console.warn("[profiles] 服务器存档告警：", data.warning);
     const remote = Array.isArray(data?.profiles) ? data.profiles.map(normalize) : [];
     if (remote.length) {
       if (!hadLocal) {

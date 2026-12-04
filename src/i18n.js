@@ -289,7 +289,18 @@ const DICT = {
     cn: "骑行时滚轮也能临时缩放；这里设定默认的镜头远近。",
     tw: "騎行時滾輪也能臨時縮放；這裡設定預設的鏡頭遠近。",
   },
+  "Render scale": { cn: "渲染比例", tw: "渲染比例" },
+  Standard: { cn: "标准", tw: "標準" },
+  "Crisp 125%": { cn: "清晰 125%", tw: "清晰 125%" },
+  "Fine 150%": { cn: "极清 150%", tw: "極清 150%" },
+  "Render scale: higher is sharper and heavier on the GPU. The game never lowers it on its own.": {
+    cn: "渲染比例：越高越清晰，也越吃显卡。游戏不会自己往下调。",
+    tw: "渲染比例：越高越清晰，也越吃顯示卡。遊戲不會自己往下調。",
+  },
+  "Show frame rate": { cn: "显示帧率", tw: "顯示幀率" },
   "Taken by": { cn: "已被占用：", tw: "已被佔用：" },
+  "Taken by another rider": { cn: "这个颜色已经被别人穿了", tw: "這個顏色已經被別人穿了" },
+  "Click to stop hearing this rider": { cn: "点一下，不再听这个骑手说话", tw: "點一下，不再聽這個騎手說話" },
   "another rider": { cn: "别的骑手", tw: "別的騎手" },
   "Sixteen colours, one rider each. A colour someone already wears belongs to them.": {
     cn: "一共 16 种颜色，一人一色；别人已经穿着的颜色就归他。",
@@ -303,7 +314,7 @@ const DICT = {
   "Lv.": { cn: "等级", tw: "等級" },
   XP: { cn: "经验", tw: "經驗" },
   km: { cn: "公里", tw: "公里" },
-  Enter: { cn: "回车", tw: "Enter" },
+  Enter: { cn: "回车", tw: "Enter 鍵" },
   Space: { cn: "空格", tw: "空白鍵" },
   "The host controls the sun. Your view follows automatically.": {
     cn: "由房主控制太阳，你的画面会自动跟随。",
@@ -699,7 +710,7 @@ const NL = {
   "No other Nightrider on this Wi-Fi yet.": "Nog geen andere Nightrider op dit Wi-Fi-netwerk.",
   "No LAN address found — check Wi-Fi.": "Geen LAN-adres gevonden — controleer Wi-Fi.",
   "Start the Nightrider server to invite friends.": "Start de Nightrider-server om vrienden uit te nodigen.",
-  "server offline": "server offline",
+  "server offline": "server onbereikbaar",
   "● live": "● live",
   "○ waiting": "○ wachten",
   "Copy the whole trace as JSON": "Kopieer het volledige spoor als JSON",
@@ -762,7 +773,16 @@ const NL = {
   Zoom: "Zoom",
   "Mouse wheel also zooms while riding; this slider sets how far the camera sits by default.":
     "Het muiswiel zoomt ook tijdens het rijden; deze schuif bepaalt de standaard camerafstand.",
+  "Render scale": "Renderresolutie",
+  Standard: "Standaard",
+  "Crisp 125%": "Scherp 125%",
+  "Fine 150%": "Fijn 150%",
+  "Render scale: higher is sharper and heavier on the GPU. The game never lowers it on its own.":
+    "Renderresolutie: hoger is scherper en zwaarder voor de GPU. Het spel verlaagt dit nooit vanzelf.",
+  "Show frame rate": "Framerate tonen",
   "Taken by": "Al gedragen door",
+  "Taken by another rider": "Deze kleur is al van een andere renner",
+  "Click to stop hearing this rider": "Klik om deze renner niet meer te horen",
   "another rider": "een andere renner",
   "Sixteen colours, one rider each. A colour someone already wears belongs to them.":
     "Zestien kleuren, één per renner. Een kleur die iemand al draagt, is van die renner.",
@@ -1153,6 +1173,26 @@ const PATTERNS = [
     cn: (m) => `一块棱镜  +${m[1]}`,
     tw: (m) => `一塊稜鏡  +${m[1]}`,
     nl: (m) => `Een prisma  +${m[1]}`,
+  },
+  {
+    // 提示句里的地名：`the steeple of Nova` 这种由代码拼出来的短语，
+    // 先让它整句可译，再让外层 `To … — follow the …` 拿到中文地名。
+    re: /^the steeple of (.+)$/u,
+    cn: (m) => `${tr(m[1])}的尖顶`,
+    tw: (m) => `${tr(m[1])}的尖頂`,
+    nl: (m) => `de torenspits van ${tr(m[1])}`,
+  },
+  {
+    re: /^Room code ([A-Z0-9]{4,12})$/u,
+    cn: (m) => `房间码 ${m[1]}`,
+    tw: (m) => `房間碼 ${m[1]}`,
+    nl: (m) => `Kamercode ${m[1]}`,
+  },
+  {
+    re: /^(.+) — ([\d,]+) stars$/u,
+    cn: (m) => `${m[1]}——${m[2]} 颗星`,
+    tw: (m) => `${m[1]}——${m[2]} 顆星`,
+    nl: (m) => `${m[1]} — ${m[2]} sterren`,
   },
   {
     re: /^([\d,]+) delivered to (.+)$/u,

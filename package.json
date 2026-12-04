@@ -7,7 +7,9 @@
     "start": "node serve.mjs --open",
     "serve": "node serve.mjs",
     "find": "node serve.mjs --find",
-    "build:exe": "node scripts/build-exe.mjs"
+    "build:exe": "node scripts/build-exe.mjs",
+    "test": "node scripts/check-cycle.mjs && node scripts/check-hails.mjs && node scripts/check-palette.mjs && node scripts/check-i18n-coverage.mjs",
+    "test:i18n": "node scripts/check-i18n-coverage.mjs --verbose"
   },
   "keywords": [],
   "author": "",

@@ -27,7 +27,22 @@ import { NightState, Player } from "./schema.mjs";
 import { BikeInput, TICK_RATE, commandOf, applyModes } from "../shared/bikeInput.mjs";
 import { SLOTS, SLOT_COUNT, slotOf, slotFor } from "../shared/riderPalette.mjs";
 import { CROP_SUN, addCrop, cropOfKey, easeTod, newCycle, stageOf, countOf } from "../shared/cycle.mjs";
-import { makeBike, getSpawn, hasBike } from "./bikeHost.mjs";
+import { makeBike, getSpawn, hasBike, cellOf } from "./bikeHost.mjs";
+
+/** 作物 key：`s:格i:格j:边:k` / `o:…`。服务器要用它核对「这人是不是真的在那一格」。 */
+const CROP_KEY_RE = /^([so]):(-?\d+):(-?\d+):([a-z]+):(\d+)$/;
+
+/** 拾取允许跨几格。客户端只扫自己周围 ±2 格，取 ±1 已经足够宽容。 */
+const CROP_CELL_SLACK = 1;
+
+/** 同一瞬间能认领几个作物：正常人一帧最多碰上一两株，25/s 是极宽的上限。 */
+const CROP_CLAIMS_PER_SEC = 25;
+
+/** 撞人判定距离（客户端是 1.7 m，这里给到 6 m 兜住延迟和外推）。 */
+const BUMP_REACH = 6;
+
+/** 每秒最多能涨多少星（防止一条消息把 total 直接写成 5000 万）。 */
+const STARS_PER_SEC = 400;
 
 /** 调试面板用：当前进程里活着的房间（本地绿色版通常只有一个）。 */
 export const rooms = new Set();
@@ -88,6 +103,9 @@ export class NightRoom extends Room {
     // 每个玩家一份服务端自行车：位置的真身在这里，schema 只是它的投影。
     this.bikes = new Map();
     this.lastAt = new Map();
+    // 防刷：作物认领的时间戳队列、上一次 me 消息的基线
+    this.cropClaims = new Map();
+    this.lastMe = new Map();
   }
 
   onCreate(options = {}) {
@@ -230,6 +248,8 @@ export class NightRoom extends Room {
     this.lastHit.delete(client.sessionId);
     this.bikes.delete(client.sessionId);
     this.lastAt.delete(client.sessionId);
+    this.cropClaims.delete(client.sessionId);
+    this.lastMe.delete(client.sessionId);
     // 房主退出：把太阳交给还在房里的人，房间不会变成没人能调时间。
     if (this.state.hostId === client.sessionId) {
       const next = [...this.state.players.entries()][0];
@@ -244,6 +264,8 @@ export class NightRoom extends Room {
     this.lastHit.clear();
     this.bikes.clear();
     this.lastAt.clear();
+    this.cropClaims.clear();
+    this.lastMe.clear();
   }
 
   /**
@@ -370,13 +392,72 @@ export class NightRoom extends Room {
       (p.act & 16) | (+!!bike.keepSide ? 32 : 0);
   }
 
+  /**
+   * 分数同步。total / carried 是客户端报的（星星榜要的是「这一局攒了多少」，
+   * 服务器没有完整的经济模型，不好重算），但至少限住**涨得多快**：
+   * 第一条消息当基线（老玩家带着几千星进来不算作弊），之后每秒最多涨 400。
+   */
   applyMe(client, msg) {
     const player = this.state.players.get(client.sessionId);
     if (!player) return;
+    const sid = client.sessionId;
     const name = cleanName(msg?.name);
     if (name) player.name = name;
-    player.total = int(msg?.total, player.total, 0, 1e9);
-    player.carried = int(msg?.carried, player.carried, 0, 1e9);
+
+    const now = Date.now();
+    let base = this.lastMe.get(sid);
+    const total = int(msg?.total, player.total, 0, 1e9);
+    const carried = int(msg?.carried, player.carried, 0, 1e9);
+
+    if (!base) {
+      base = { total, carried, at: now };
+      this.lastMe.set(sid, base);
+    } else {
+      const dt = Math.max(0.2, (now - base.at) / 1000);
+      const capTotal = base.total + Math.ceil(STARS_PER_SEC * dt) + 50;
+      const capCarried = base.carried + Math.ceil(STARS_PER_SEC * dt) + 50;
+      player.total = Math.min(total, capTotal);
+      player.carried = Math.min(carried, capCarried, player.total);
+      base.total = Math.max(base.total, player.total);
+      base.carried = player.carried;
+      base.at = now;
+      return;
+    }
+    player.total = total;
+    player.carried = Math.min(carried, total);
+  }
+
+  /**
+   * 这一株作物是不是「玩家此刻够得着」的。
+   *
+   * key 里带着格子号 (i, j)，服务器自己有一辆权威的车，所以能直接算出玩家在第几格。
+   * 允许跨 ±1 格：客户端只扫自己周围 ±2 格、几何距离还要 ≤ ~5.4 m，正常游玩绝不会越界，
+   * 但延迟和一次网络抖动的位移不会误杀。物理模块没装上（cellOf 返回 null）时放行，
+   * 退化模式下不因为校验把玩法卡死。
+   */
+  canReachCrop(sid, key) {
+    const m = CROP_KEY_RE.exec(key);
+    if (!m) return true; // 散星 / 棱镜 / 赛道，走别的通道，这里不管
+    const bike = this.bikes.get(sid);
+    if (!bike) return false;
+    const cell = cellOf(bike.gx, bike.gz);
+    if (!cell) return true;
+    const di = Math.abs(Number(m[2]) - cell.i);
+    const dj = Math.abs(Number(m[3]) - cell.j);
+    return di <= CROP_CELL_SLACK && dj <= CROP_CELL_SLACK;
+  }
+
+  /** 认领作物的频率上限：一秒钟认领几十株的一定不是手速。 */
+  cropClaimAllowed(sid) {
+    const now = Date.now();
+    const list = (this.cropClaims.get(sid) || []).filter((t) => now - t < 1000);
+    if (list.length >= CROP_CLAIMS_PER_SEC) {
+      this.cropClaims.set(sid, list);
+      return false;
+    }
+    list.push(now);
+    this.cropClaims.set(sid, list);
+    return true;
   }
 
   /**
@@ -384,11 +465,25 @@ export class NightRoom extends Room {
    *
    * 只有「现在正在长的那种作物」才计入共享池——白天路上没有光球、
    * 夜里路上没有向日葵，别的 key（散星、棱镜、室内赛道）只是普通奖励，不推进昼夜。
+   *
+   * 校验（这一版新加的）：作物 key 必须落在玩家当前所在格的 ±1 格内，
+   * 且一秒钟最多认领 25 株。以前只校验 key 唯一，一个客户端就能把整片地图的花远程摘光。
    */
   applyOrb(client, msg) {
     const player = this.state.players.get(client.sessionId);
     const key = String(msg?.key ?? "").trim().slice(0, 96);
     if (!player || !key) return;
+    const isCrop = CROP_KEY_RE.test(key);
+    if (isCrop) {
+      if (!this.cropClaimAllowed(client.sessionId)) {
+        client.send("orbDenied", { key });
+        return;
+      }
+      if (!this.canReachCrop(client.sessionId, key)) {
+        client.send("orbDenied", { key });
+        return;
+      }
+    }
     if (this.state.orbs.has(key)) {
       client.send("orbDenied", { key });
       return;
@@ -443,10 +538,25 @@ export class NightRoom extends Room {
     });
   }
 
+  /**
+   * 抢星：只有真的撞在一起才算。
+   *
+   * 客户端在 1.7 m 内才发 hit，这里用服务器自己的两辆车量距离（6 m 兜住延迟）。
+   * 以前不校验距离，一个客户端就能把全场人的星逐个抢一遍。
+   */
   applyHit(client, msg) {
     const attacker = this.state.players.get(client.sessionId);
-    const victim = this.state.players.get(String(msg?.id ?? ""));
+    const victimId = String(msg?.id ?? "");
+    const victim = this.state.players.get(victimId);
     if (!attacker || !victim || attacker === victim) return;
+
+    const a = this.bikes.get(client.sessionId);
+    const v = this.bikes.get(victimId);
+    const ax = a ? a.gx : attacker.x;
+    const az = a ? a.gz : attacker.z;
+    const vx = v ? v.gx : victim.x;
+    const vz = v ? v.gz : victim.z;
+    if (Math.hypot(vx - ax, vz - az) > BUMP_REACH) return;
 
     const now = Date.now();
     if (now - (this.lastHit.get(client.sessionId) || 0) < 1200) return;

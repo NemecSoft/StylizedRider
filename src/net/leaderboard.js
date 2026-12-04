@@ -11,12 +11,13 @@
  * 没有 X 账号、没有头像，每个人是一个带颜色的小圆点——和画里那个骑手是同一个颜色。
  */
 
+import { tr } from "../i18n.js";
+
 var Xl = `/api/leaderboard`,
   NAME_KEY = `nightrider-name`,
   HUE_KEY = `nightrider-hue`,
   Zl = (e) => document.getElementById(e),
   $l = new Map();
-
 function getName() {
   try {
     return localStorage.getItem(NAME_KEY) || ``;
@@ -82,7 +83,9 @@ function tu({ onAgain: e, onResume: t, onTop: n }) {
         i && String(e.name).toLowerCase() === i && (n.className = `me`);
         let a = document.createElement(`div`);
         (a.className = `row-link`),
-          (a.title = `${e.name} — ${Number(e.score).toLocaleString()} stars`);
+          // 这一行在 #board-list 里，被 i18n 的 MutationObserver 跳过（怕翻玩家名），
+          // 所以 tooltip 必须自己过一遍 tr()，否则永远是英文。
+          (a.title = tr(`${e.name} — ${Number(e.score).toLocaleString()} stars`));
         let o = document.createElement(`span`);
         (o.className = `rank`), (o.textContent = String(t + 1));
         let s = document.createElement(`span`);
