@@ -113,6 +113,21 @@ Esc 打开设置（主界面右上角齿轮也是同一个面板）：
 简体中文 / 繁體中文 / English / Nederlands，四套完整文案（含 NPC 对话、任务提示、设置项）。
 右上角切换，或用 `?lang=zh-CN`、`?lang=zh-TW`、`?lang=en`、`?lang=nl` 强制指定。
 
+## 界面：整套 HUD 是画上去的
+
+界面不是"深色玻璃 + 圆角"，而是一块块**颜料牌**，和《星月夜》用同一套颜色：
+
+- `css/paint.css` —— 覆盖层，排在 `app.css` 之后，只换皮不动布局。
+  米色的是画布牌（左下角的亮点清单、主界面的档案卡），
+  深蓝的是夜空牌（房间号、坐标、天时、实时榜），铬黄是强调色（指针、任务条、主按钮）。
+- `assets/paint/*.svg` —— 牌子边缘的毛边、牌面上的短笔触、小地图的画框。
+  全部由 `node scripts/make-paint-assets.mjs` 生成：固定随机种子撒笔触，
+  再用 `feTurbulence` 把直边位移成手撕的毛边。改配色就改脚本里的色值再跑一遍。
+- `assets/fonts/` —— 两份开源手写体（SIL OFL）：Ma Shan Zheng 写中文，
+  Caveat 写数字与拉丁文。授权与来源见 [THIRD-PARTY.md](THIRD-PARTY.md)。
+
+小地图的底图按世界数据现画，暖调由一层静态颜料铺上去（不用 CSS `filter`，
+否则画布每次重绘都要重跑滤镜链，骑起来会掉帧）。
 ## 技术栈
 
 - 渲染：three.js r160，全部素材由 shader 与程序化几何生成（天空是手写的笔触 shader，不用贴图）
@@ -217,3 +232,4 @@ node scripts/diag-loaf.mjs 9221 8200 40   # Long Animation Frame：脚本/布局
 - 致敬作品：Vincent van Gogh, *The Starry Night*, 1889（公有领域）。
 - 代码以 ISC 许可发布，见 `package.json`。
 - 背景音乐为演示用途的占位曲目，版权归原作者，请勿商用；要商用请换成自己有授权的曲子。
+

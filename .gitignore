@@ -27,3 +27,6 @@ data/
 Thumbs.db
 desktop/**/bin/
 desktop/**/obj/
+
+# 截图工具产出的临时截图
+/shots/
