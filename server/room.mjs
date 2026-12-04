@@ -1,0 +1,465 @@
+/**
+ * NightRoom —— 一个房间就是一条夜路。
+ *
+ * 【服务端权威】位置不来自客户端，而是服务器自己算出来的：
+ *   1. 客户端只用 room.input() 发「意图」（油门/转向/跳跃/模式位），从不发坐标；
+ *   2. 服务器的 setFixedTimestep 每 1/30 秒对每辆车调用一次
+ *      src/ride/physics.js 的 Ls.update()（与客户端同一份代码、同一个 dt）；
+ *   3. 算完把 x/z/y/heading/speed/flags/... 写进 schema，补丁下发给所有人。
+ * 所以「服务器知道每个角色的位置」是字面意义上的：它本来就是唯一的产生者。
+ *
+ * 协议（客户端 → 服务器）：
+ *   输入包（Colyseus 0.18 Input API，30 Hz，见 shared/bikeInput.mjs）
+ *   me    { name, total, carried }        // 名字 / 总星数（1 秒一次）
+ *   hit   { id }                         // 撞到谁（抢星）
+ *   orb   { key, gx, gz, y }             // 抢光球：先到先得，服务器记归属
+ *   say   { text }                       // 聊天
+ *
+ * 服务器 → 客户端：
+ *   状态补丁（Colyseus schema，约 20 Hz）——玩家位置、颜色、分数都在这里
+ *   said  { id, name, hue, text }
+ *   bump  { a, v }
+ *   lost  { n, hue }   /  knocked { n, hue }
+ *   orbTaken { key, id } / orbDenied { key } / orbSnapshot { keys }
+ */
+import { Room } from "@colyseus/core";
+import { NightState, Player } from "./schema.mjs";
+import { BikeInput, TICK_RATE, commandOf, applyModes } from "../shared/bikeInput.mjs";
+import { SLOTS, SLOT_COUNT, slotOf, slotFor } from "../shared/riderPalette.mjs";
+import { CROP_SUN, addCrop, cropOfKey, easeTod, newCycle, stageOf, countOf } from "../shared/cycle.mjs";
+import { makeBike, getSpawn, hasBike } from "./bikeHost.mjs";
+
+/** 调试面板用：当前进程里活着的房间（本地绿色版通常只有一个）。 */
+export const rooms = new Set();
+
+/** 短房间码 → Colyseus roomId。HTTP 接口用它把「ABCD12」换成 joinById。 */
+export const roomCodes = new Map();
+
+const MAX_CLIENTS = 16;
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function makeCode() {
+  for (let tries = 0; tries < 80; tries++) {
+    let code = "";
+    for (let i = 0; i < 6; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    if (!roomCodes.has(code)) return code;
+  }
+  return `R${Date.now().toString(36).slice(-5).toUpperCase()}`;
+}
+
+export function cleanCode(value) {
+  return String(value ?? "").toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 6);
+}
+
+/** 把槽位的色相/色调写进玩家，客户端只读这三个数就能上色。 */
+function applySlot(player, slot) {
+  const s = SLOTS[slot] || SLOTS[0];
+  player.slot = slot;
+  player.hue = s.hue;
+  player.tone = s.tone;
+}
+
+function cleanName(value) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 16);
+}
+
+function num(value, fallback = 0, lo = -1e6, hi = 1e6) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(lo, Math.min(hi, n));
+}
+
+function int(value, fallback = 0, lo = 0, hi = 1e9) {
+  return Math.floor(num(value, fallback, lo, hi));
+}
+
+export class NightRoom extends Room {
+  constructor() {
+    super();
+    this.maxClients = MAX_CLIENTS;
+    // patchRate 单位是毫秒：33 ms ≈ 30 Hz，跟固定步进对齐，远端插值不会一顿一顿。
+    this.patchRate = 33;
+    this.maxMessagesPerSecond = 120;
+    this.lastHit = new Map();
+    // 每个玩家一份服务端自行车：位置的真身在这里，schema 只是它的投影。
+    this.bikes = new Map();
+    this.lastAt = new Map();
+  }
+
+  onCreate(options = {}) {
+    rooms.add(this);
+    this.setState(new NightState());
+    this.roomCode = makeCode();
+    this.roomMode = options?.solo ? "solo" : "multi";
+    this.roomVisible = !options?.solo;
+    this.displayName = cleanName(options?.title) || `${cleanName(options?.name) || "rider"}'s room`;
+    this.hostName = cleanName(options?.name) || "rider";
+    this.createdAt = Date.now();
+    this.maxClients = options?.solo ? 1 : MAX_CLIENTS;
+    this.state.startedAt = this.createdAt;
+    this.state.code = this.roomCode;
+    this.state.mode = this.roomMode;
+    this.state.roomName = this.displayName;
+    this.state.host = this.hostName;
+    // 服务器权威的昼夜：**不再按真实时间自动走**，由全房间共享的作物池推进。
+    // 开局是上午 11:00，路上长向日葵；攒够 1000 才入夜，路上换成长光球。
+    this.state.dayLength = 900;
+    this.cycle = newCycle();
+    this.lastStage = stageOf(this.cycle.crop, 0);
+    this.state.tod = this.cycle.tod;
+    this.state.todAt = Date.now();
+    this.state.crop = this.cycle.crop;
+    this.state.sun = 0;
+    this.state.orb = 0;
+    this.state.pool = 0;
+    this.state.manual = false;
+    this.state.hostId = "";
+    roomCodes.set(this.roomCode, this.roomId);
+
+    // ---- 服务端权威的核心两行 ----
+    // 1) 声明输入协议：客户端只能发这些「意图」字段，坐标没有任何入口。
+    //    空包时沿用客户端最后一次输入（相当于"按住不放"），避免丢一个包就松油门。
+    this.inputs = this.defineInput(BikeInput, {
+      seqField: "seq",
+      bufferMaxSize: 16,
+      sanitize: {
+        steer: [-1, 1],
+        autoSpeed: [0, 40],
+        trick: [0, 7],
+        world: [0, 32],
+      },
+      idle: ({ latest }) => latest ?? true,
+    });
+    // 2) 固定步进 30 Hz：每个 tick 取走客户端缓存的输入，跑同一份物理。
+    this.setFixedTimestep((ctx) => this.stepSim(ctx), TICK_RATE);
+
+    this.onMessage("me", (client, msg) => this.applyMe(client, msg));
+    this.onMessage("hit", (client, msg) => this.applyHit(client, msg));
+    this.onMessage("orb", (client, msg) => this.applyOrb(client, msg));
+    this.onMessage("tod", (client, msg) => this.applyTod(client, msg));
+    this.onMessage("hue", (client, msg) => this.applyHue(client, msg));
+    // 旧的 pose 通道已废弃：即使老客户端硬发坐标，服务器也只当没听见。
+    this.onMessage("pose", () => {});
+    this.onMessage("say", (client, msg) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player) return;
+      const text = String(msg?.text ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
+      if (!text) return;
+      this.broadcast("said", {
+        id: client.sessionId,
+        name: player.name || "rider",
+        hue: player.hue,
+        text,
+      });
+    });
+
+    // 心跳字段：让客户端知道服务器还活着（也方便调试面板看出补丁在流动）
+    // 天时本身由 stepSim 里的 easeTod 推进（作物池 → 目标小时 → 匀速滑动）。
+    this.clock.setInterval(() => {
+      this.state.tick = (this.state.tick + 1) % 4_000_000_000;
+      this.state.todAt = Date.now();
+    }, 1000);
+  }
+
+  onJoin(client, options) {
+    // 第一个进房的人是房主：只有他能调太阳；后来的人跟随。
+    if (!this.state.hostId) {
+      this.state.hostId = client.sessionId;
+      this.state.host = cleanName(options?.name) || this.hostName;
+    }
+    const player = new Player();
+    // 颜色由服务器发牌：想保留自己的颜色就传 slot，被占了就退到第一个空位。
+    const want = slotOf(options?.slot) >= 0
+      ? slotOf(options.slot)
+      : options?.hue != null
+        ? slotFor(options.hue, options.tone)
+        : -1;
+    const slot = this.pickSlot(want);
+    player.name = cleanName(options?.name) || "rider";
+    applySlot(player, slot);
+
+    // 出生点也由服务器决定：第一个人站世界出生点，后面的人并排落在先到者侧后方。
+    // 客户端拿到这条 schema 后直接对齐，不再"自己猜一个位置再上报"。
+    const mates = [...this.state.players.values()];
+    const base = getSpawn();
+    let sx = base.gx;
+    let sz = base.gz;
+    let sh = base.heading;
+    if (mates.length) {
+      const lead = mates[0];
+      const leadBike = this.bikes.get([...this.state.players.keys()][0]);
+      const lx = leadBike ? leadBike.gx : lead.x;
+      const lz = leadBike ? leadBike.gz : lead.z;
+      const lh = leadBike ? leadBike.heading : lead.heading;
+      const side = (mates.length % 2 ? 1 : -1) * 1.5;
+      sx = lx + Math.cos(lh + Math.PI / 2) * side;
+      sz = lz + Math.sin(lh + Math.PI / 2) * side;
+      sh = lh;
+    }
+    player.x = sx;
+    player.z = sz;
+    player.heading = sh;
+    player.world = 0;
+    player.pt = 0;
+    player.at = Date.now();
+
+    const bike = makeBike(sx, sz, sh);
+    if (bike) {
+      player.y = bike.y;
+      player.flags = 1;
+      this.bikes.set(client.sessionId, bike);
+    } else {
+      player.y = 0;
+    }
+
+    this.state.players.set(client.sessionId, player);
+    this.lastAt.set(client.sessionId, Date.now());
+
+    // 晚进来的人先拿到已经被别人捡走的光球 key，避免看到一堆“还能捡”的残影。
+    const keys = [];
+    this.state.orbs.forEach((_owner, key) => keys.push(key));
+    client.send("orbSnapshot", { keys });
+  }
+
+  onLeave(client) {
+    this.state.players.delete(client.sessionId);
+    this.lastHit.delete(client.sessionId);
+    this.bikes.delete(client.sessionId);
+    this.lastAt.delete(client.sessionId);
+    // 房主退出：把太阳交给还在房里的人，房间不会变成没人能调时间。
+    if (this.state.hostId === client.sessionId) {
+      const next = [...this.state.players.entries()][0];
+      this.state.hostId = next ? next[0] : "";
+      this.state.host = next ? (next[1].name || "") : "";
+    }
+  }
+
+  onDispose() {
+    rooms.delete(this);
+    if (this.roomCode) roomCodes.delete(this.roomCode);
+    this.lastHit.clear();
+    this.bikes.clear();
+    this.lastAt.clear();
+  }
+
+  /**
+   * 颜色发牌：16 个槽位，一个房间内互斥。
+   * want 是玩家想要的槽位（-1 表示没指定）；被占了就给他第一个空位，
+   * 都满了才退回 want（此时房间人数已超过 16，理论上进不来）。
+   */
+  pickSlot(want) {
+    const used = new Set();
+    this.state.players.forEach((p) => used.add(Number(p.slot) || 0));
+    if (want >= 0 && !used.has(want)) return want;
+    for (let i = 0; i < SLOT_COUNT; i++) if (!used.has(i)) return i;
+    return want >= 0 ? want : 0;
+  }
+
+  /** 已经在房里的人换色：占用了就回一条 hueDenied，让客户端提示“这色有人了”。 */
+  applyHue(client, msg) {
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+    const slot = slotOf(msg?.slot);
+    if (slot < 0) return;
+    let owner = null;
+    this.state.players.forEach((p, id) => {
+      if (id !== client.sessionId && (Number(p.slot) || 0) === slot) owner = p.name || "rider";
+    });
+    if (owner) {
+      client.send("hueDenied", { slot, name: owner });
+      return;
+    }
+    applySlot(player, slot);
+    client.send("hueOk", { slot });
+  }
+
+  /**
+   * 房主手动拨时间。服务器是唯一权威：客人的同名消息一律丢弃。
+   * 拨过之后天时停在这个位置（manual），直到共享池跨过下一个阈值（换季）才交还。
+   */
+  applyTod(client, msg) {
+    if (!client || client.sessionId !== this.state.hostId) return;
+    const n = Number(msg?.hour);
+    if (!Number.isFinite(n)) return;
+    const hour = ((n % 24) + 24) % 24;
+    this.cycle.tod = hour;
+    this.cycle.manual = true;
+    this.state.tod = hour;
+    this.state.manual = true;
+    this.state.todAt = Date.now();
+  }
+
+  /**
+   * 固定步进 30 Hz：房间唯一的物理来源。
+   *
+   * 每个 tick 对每个玩家取走客户端缓存的输入（只取最新一条，多的丢掉，
+   * 防止客户端发快了把模拟"加速"），跑一次 Ls.update(dt)，然后把结果写进
+   * schema。服务器不需要"校验"客户端坐标——它从来就不接受坐标。
+   */
+  stepSim(ctx) {
+    const dt = ctx.dt;
+    // 天时：共享池 → 目标小时 → 匀速往前滑。30 Hz 推进，天空不会一顿一顿。
+    // 放在物理前面：即使这台服务器没装物理（hasBike 假），昼夜也照常推进。
+    const before = this.cycle.tod;
+    easeTod(this.cycle, dt);
+    if (this.cycle.tod !== before) {
+      this.state.tod = Math.round(this.cycle.tod * 1000) / 1000;
+      this.state.todAt = Date.now();
+    }
+    if (!hasBike()) return;
+    // 先算一遍"谁跟谁靠得近"：靠近时关掉自动回车道中心，两人才骑得住并排。
+    // 这个判断放在服务器上，客户端只从 flags 里读结果，两边物理才不会各算各的。
+    const alive = [];
+    for (const client of this.clients) {
+      const bike = this.bikes.get(client.sessionId);
+      if (bike) alive.push(bike);
+    }
+    for (const bike of alive) {
+      let near = false;
+      for (const other of alive) {
+        if (other === bike) continue;
+        if (Math.hypot(other.gx - bike.gx, other.gz - bike.gz) < 7) { near = true; break; }
+      }
+      bike.keepSide = near;
+    }
+
+    for (const client of this.clients) {
+      const sid = client.sessionId;
+      const player = this.state.players.get(sid);
+      if (!player) continue;
+      let bike = this.bikes.get(sid);
+      if (!bike) {
+        bike = makeBike(player.x, player.z, player.heading);
+        if (!bike) continue;
+        this.bikes.set(sid, bike);
+      }
+      const list = this.inputs.get(sid).drain();
+      const inp = list.length ? list[list.length - 1] : null;
+      if (!inp) continue;
+      applyModes(bike, inp);
+      bike.update(dt, commandOf(inp));
+      player.act = int(inp.act, 0, 0, 255);
+      const w = int(inp.world, 0, 0, 32);
+      if (w !== player.world) player.world = w;
+      this.syncPlayer(player, bike);
+      player.at = Date.now();
+      player.pt = (ctx.tick * ctx.dtMs) / 1000;
+    }
+  }
+
+  /** 把服务端那辆车投影到 schema 上。客户端看到的一切位置都来自这里。 */
+  syncPlayer(p, bike) {
+    p.x = Math.round(bike.gx * 1000) / 1000;
+    p.z = Math.round(bike.gz * 1000) / 1000;
+    p.y = Math.round(bike.y * 1000) / 1000;
+    p.heading = Math.round(bike.heading * 10000) / 10000;
+    p.speed = Math.round(bike.speed * 1000) / 1000;
+    p.steer = Math.round(bike.steer * 1000) / 1000;
+    p.lean = Math.round((bike.lean || 0) * 1000) / 1000;
+    p.spin = Math.round((bike.spin || 0) * 1000) / 1000;
+    p.flip = Math.round((bike.flip || 0) * 1000) / 1000;
+    p.pose = int(bike.pose, 0, 0, 255);
+    p.flap = Math.round((bike.flap || 0) * 100) / 100;
+    // bit0 着地 / bit1 走路 / bit2 翅膀 / bit3 飞行 / bit4 剧场 / bit5 并排（关掉回中线）
+    p.flags =
+      +!!bike.grounded | (+!!bike.walking << 1) | (+!!bike.wings << 2) | (+!!bike.flying << 3) |
+      (p.act & 16) | (+!!bike.keepSide ? 32 : 0);
+  }
+
+  applyMe(client, msg) {
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+    const name = cleanName(msg?.name);
+    if (name) player.name = name;
+    player.total = int(msg?.total, player.total, 0, 1e9);
+    player.carried = int(msg?.carried, player.carried, 0, 1e9);
+  }
+
+  /**
+   * 光球 / 向日葵归属：同一个 key 只有第一个请求者能拿走，其余人立刻收到拒绝。
+   *
+   * 只有「现在正在长的那种作物」才计入共享池——白天路上没有光球、
+   * 夜里路上没有向日葵，别的 key（散星、棱镜、室内赛道）只是普通奖励，不推进昼夜。
+   */
+  applyOrb(client, msg) {
+    const player = this.state.players.get(client.sessionId);
+    const key = String(msg?.key ?? "").trim().slice(0, 96);
+    if (!player || !key) return;
+    if (this.state.orbs.has(key)) {
+      client.send("orbDenied", { key });
+      return;
+    }
+    // 归属只认 key，因此一颗球只能被一个人拿；位置由服务器模拟，所以
+    // 真要做距离校验也不怕延迟，这里保留 key 唯一性这一条硬保证。
+    this.state.orbs.set(key, client.sessionId);
+    this.broadcast("orbTaken", { key, id: client.sessionId });
+
+    const crop = cropOfKey(key);
+    if (!crop || crop !== this.cycle.crop) return;
+    const res = addCrop(this.cycle, crop, 1);
+    if (!res.accepted) return;
+    this.syncCycle();
+    if (res.changed) this.switchCrop();
+    else if (res.stage !== this.lastStage) {
+      // 跨过 500：黄昏 / 黎明降临。天空自己会滑过去，这里只负责让 HUD 说一句话。
+      this.lastStage = res.stage;
+      this.broadcast("phase", { crop: this.cycle.crop, stage: res.stage, pool: this.cycle.pool, cleared: 0 });
+    }
+  }
+
+  /** 把共享池的四个数字投影到 schema，客户端 HUD 只读这几个数。 */
+  syncCycle() {
+    this.state.crop = this.cycle.crop;
+    this.state.sun = this.cycle.sun;
+    this.state.orb = this.cycle.orb;
+    this.state.pool = this.cycle.pool;
+    this.state.manual = this.cycle.manual;
+  }
+
+  /**
+   * 换季：1000 个攒够了，路上换一种作物。
+   * 刚结束的那种作物的 key 全部清掉——下一轮它长出来时是满地都是，
+   * 而不是「上一轮被人摘走的还空着」。
+   */
+  switchCrop() {
+    const ended = this.cycle.crop === CROP_SUN ? "o:" : "s:";
+    const dead = [];
+    this.state.orbs.forEach((_owner, key) => {
+      if (key.startsWith(ended)) dead.push(key);
+    });
+    for (const key of dead) this.state.orbs.delete(key);
+    this.syncCycle();
+    const stage = stageOf(this.cycle.crop, countOf(this.cycle));
+    this.lastStage = stage;
+    this.broadcast("phase", {
+      crop: this.cycle.crop,
+      stage,
+      pool: this.cycle.pool,
+      cleared: dead.length,
+    });
+  }
+
+  applyHit(client, msg) {
+    const attacker = this.state.players.get(client.sessionId);
+    const victim = this.state.players.get(String(msg?.id ?? ""));
+    if (!attacker || !victim || attacker === victim) return;
+
+    const now = Date.now();
+    if (now - (this.lastHit.get(client.sessionId) || 0) < 1200) return;
+    this.lastHit.set(client.sessionId, now);
+
+    const stolen = Math.min(60, Math.floor((victim.carried || 0) * 0.2));
+    this.broadcast("bump", { a: client.sessionId, v: String(msg.id) });
+
+    if (stolen > 0) {
+      // 不直接改 carried：受害者客户端会先扣本地数字，下一次 me 消息同步回来
+      client.send("knocked", { n: stolen, hue: victim.hue });
+      const victimClient = this.clients.find((c) => c.sessionId === String(msg.id));
+      victimClient?.send("lost", { n: stolen, hue: attacker.hue });
+    }
+  }
+}

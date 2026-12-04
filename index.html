@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <title>Starry Nightrider</title>
+    <meta
+      name="description"
+      content="Ride a bicycle through Van Gogh’s The Starry Night with other riders: collect the orbs, carry them to the steeple, and climb the star leaderboard."
+    />
+    <meta name="theme-color" content="#0b1a5c" />
+
+    <!-- 分享卡片：一张链接被贴到社交平台时显示的样子 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Starry Nightrider" />
+    <meta property="og:title" content="Starry Nightrider" />
+    <meta
+      property="og:description"
+      content="Ride a bicycle through Van Gogh’s The Starry Night: collect the orbs, carry them to the steeple, and post your score."
+    />
+    <meta property="og:image" content="./og-painting.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      favicon 是内联 SVG：深蓝底 + 一弯月亮 + 一道笔触般的蓝浪。
+      不放独立文件，少一次请求，也保证不会因为路径变动而丢。
+    -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1a5c'/%3E%3Ccircle cx='40' cy='24' r='15' fill='%23ffd94a'/%3E%3Ccircle cx='33' cy='21' r='13' fill='%230b1a5c'/%3E%3Cpath d='M6 46c10-10 18 6 28-2s14-6 24 2' stroke='%237fb6ff' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+
+    <link rel="stylesheet" href="./css/app.css" />
+    <!--
+      入口只有一个模块。它自己是 ESM，内部用相对路径拉 src/ 下的各个模块；
+      没有打包步骤，改完刷新就生效。
+    -->
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <!-- 3D 画布：游戏本体全画在这一张上 -->
+    <canvas id="gl"></canvas>
+
+    <!--
+      画廊：一面深色的墙，挂着那张还在干的画。玩家点「走进画里」才真正开始。
+      画框、内衬、投影、铭牌都是 DOM，用 CSS 做出厚度——比在 3D 里做省事，而且文字清晰。
+    -->
+    <div id="gallery">
+      <div id="gallery-notice" class="hidden"></div>
+      <div id="wall"></div>
+      <div id="frame-shadow"></div>
+      <div id="frame"></div>
+      <div id="frame-lip"></div>
+      <div id="plaque">
+        <h1>Starry Nightrider</h1>
+        <p class="sub">after Vincent van Gogh &middot; <em>The Starry Night</em>, 1889</p>
+        <!-- 玩家档案：名字、等级、称号、星星、里程、送达数 -->
+        <div id="pf-card">
+          <div id="pf-avatar"><span>✦</span></div>
+          <div class="pf-info">
+            <div class="pf-line"><b id="pf-name">Rider</b><span id="pf-level">Lv.1</span></div>
+            <div class="pf-sub"><span id="pf-title">Night Rider</span><span id="pf-xp-label">0 / 100 XP</span></div>
+            <div class="pf-xp"><i id="pf-xp-fill"></i></div>
+          </div>
+          <div class="pf-stats">
+            <span><b id="pf-stars">0</b> ✦</span>
+            <span><b id="pf-distance">0.0 km</b></span>
+            <span><b id="pf-deliveries">0</b> <i class="pf-delivered">delivered</i></span>
+          </div>
+          <button id="pf-switch" type="button">Profiles</button>
+        </div>
+        <div id="color-pick">
+          <span id="color-label">Rider colour</span>
+          <div id="swatches" role="radiogroup" aria-labelledby="color-label"></div>
+        </div>
+        <div class="menu-row">
+          <button id="enter" type="button">Solo ride</button>
+          <button id="create-room" type="button" class="menu-button">Create room</button>
+          <button id="join-room" type="button" class="menu-button">Join room</button>
+          <button id="discover-room" type="button" class="menu-button">LAN rooms</button>
+        </div>
+        <div class="menu-links">
+          <button id="open-board" type="button">Star leaderboard</button>
+          <button id="open-invite" type="button">Ride with friends</button>
+        </div>
+      </div>
+      <button id="gallery-lang" type="button" class="lang">简体中文</button>
+      <button id="gallery-settings" type="button" class="gallery-gear" title="Settings">⚙</button>
+      <!-- 今日目标：有具体进度，不是装饰 -->
+      <div id="daily">
+        <div class="daily-title"><span>Today’s ride</span><b id="daily-close">✦</b></div>
+        <div id="daily-rows"></div>
+      </div>
+    </div>
+
+    <!-- 游戏内 HUD。除了画布，玩家看到的一切都在这个容器里 -->
+    <div id="hud" class="hidden">
+      <button id="room-pill" type="button" class="hidden" title="Copy room code"><span>Room</span><b id="room-code">—</b></button>
+      <!-- 以出生点为 (0,0) 的坐标；北为 +Y，东为 +X，Z 为离地高度 -->
+      <div id="coords" class="hidden" title="Server-authoritative position, spawn = (0, 0), north = +Y, east = +X, Z = height above ground">
+        <span>X</span><b id="coord-x">0.0</b><span>Y</span><b id="coord-y">0.0</b><span>Z</span><b id="coord-z">0.0</b>
+      </div>
+      <!-- 队友真实相对位置（来自服务端），避免把路人 NPC 误认成队友 -->
+      <div id="mate" class="hidden">
+        <span class="mate-arrow" id="mate-arrow">↑</span><span>Teammate</span><b id="mate-name">—</b><i id="mate-dist">—</i>
+      </div>
+      <!-- 左上的星星数与倍率 -->
+      <div id="stars"><span class="glyph">✦</span><span id="star-count">0</span><span id="mult"></span></div>
+      <!--
+        天时：全房间一起攒的向日葵 / 光球决定现在是白天、黄昏、夜晚还是黎明。
+        白天路上长向日葵（✿），夜里长光球（✦）；攒到 500 换时段，攒到 1000 换昼夜。
+      -->
+      <div id="cycle">
+        <div class="cy-head"><span id="cy-icon">✿</span><span id="cy-stage">Day</span></div>
+        <div class="cy-bar"><i id="cy-fill"></i><b class="cy-mark"></b></div>
+        <div class="cy-nums"><span id="cy-count">0 / 1000</span><span id="cy-pool">Pool 0</span></div>
+      </div>
+      <!-- 已送达尖顶的数量 -->
+      <div id="bank"><span id="bank-count">0</span><span id="bank-label">delivered</span></div>
+      <!-- 冲刺条：攒满进入「星夜狂奔」 -->
+      <div id="hyper"><div id="hyper-fill"></div></div>
+      <!-- 特技播报 -->
+      <div id="trick"><span id="trick-name"></span><span id="trick-points"></span></div>
+      <!-- 开场的一句话说明 -->
+      <div id="brief">
+        <p class="lead">Collect as many orbs as you can<br />and carry them into the steeple.</p>
+      </div>
+      <!-- 结束确认 -->
+      <div id="finish">
+        <p><strong id="finish-score">0</strong> delivered. Finished for the night?</p>
+        <div class="row">
+          <button id="finish-yes" type="button">Finish Game</button>
+          <button id="finish-no" type="button">Continue riding</button>
+        </div>
+        <p class="keys for-keys"><kbd>Enter</kbd> to finish</p>
+      </div>
+      <!-- 画里有几个人在骑 -->
+      <div id="riders">
+        <span class="dot"></span><span id="riders-count">1</span
+        ><span id="riders-label">rider in the painting</span><span id="riders-best"></span>
+      </div>
+      <!--
+        联机实时星星榜：同一个房间（同一台服务器）上每个人摘到多少颗星。
+        每个人的颜色和他在画里骑的那辆车、头顶的名字牌是同一个色相。
+      -->
+      <div id="scores">
+        <div class="scores-head">
+          <span class="glyph">✦</span><span class="scores-title">Tonight’s stars</span
+          ><span id="scores-count"></span>
+        </div>
+        <ol id="scores-list"></ol>
+        <p id="scores-note">Open the game on another device on the same Wi-Fi to share the sky.</p>
+      </div>
+      <!-- 别人头顶的名字牌：跟着骑手走，投影到屏幕上 -->
+      <div id="tags" aria-hidden="true"></div>
+      <!-- 指向尖顶的箭头与距离 -->
+      <div id="guide">
+        <span id="guide-arrow">↑</span>
+        <span id="guide-label">The Steeple</span>
+        <span id="guide-dist"></span>
+      </div>
+      <!--
+        键盘提示：按真实键盘的排布摆（W 在上，ASDF 在中，空格在下），
+        这样不用读文字也知道手该放哪。
+      -->
+      <div id="hint">
+        <div class="kb-row kb-top">
+          <kbd data-code="KeyW"><b>W</b><i>pedal</i></kbd>
+          <kbd data-code="KeyE"><b>E</b><i>trick</i></kbd>
+          <kbd data-code="KeyR"><b>R</b><i>talk</i></kbd>
+          <kbd data-code="KeyT"><b>T</b><i>theater</i></kbd>
+        </div>
+        <div class="kb-row kb-home">
+          <kbd data-code="KeyA"><b>A</b><i>left</i></kbd>
+          <kbd data-code="KeyS"><b>S</b><i>brake</i></kbd>
+          <kbd data-code="KeyD"><b>D</b><i>right</i></kbd>
+          <kbd data-code="KeyF"><b>F</b><i>walk</i></kbd>
+          <kbd data-code="Enter" class="enter"><b>Enter</b><i>chat</i></kbd>
+        </div>
+        <div class="kb-row kb-space">
+          <kbd data-code="Space" class="space"><b>Space</b><i>leap &nbsp;·&nbsp; tap ×3 to fly</i></kbd>
+        </div>
+      </div>
+      <!-- 手机上的虚拟摇杆 -->
+      <div id="pad">
+        <div id="stick"><div id="stick-knob"></div></div>
+        <!-- 第一次在手机上骑时演示怎么推摇杆：一个影子手指 -->
+        <div id="stick-demo" aria-hidden="true"><div class="ring"><div class="knob"></div></div></div>
+        <button id="pad-jump" type="button">Leap</button>
+      </div>
+      <!-- 右下的功能键 -->
+      <div id="corner">
+        <button id="btn-lang" type="button" title="Language">简</button>
+        <button id="btn-invite" type="button" title="Ride with friends: LAN link + QR">⇄</button>
+        <button id="btn-debug" type="button" title="Network debug: see what the server sends (F2)">▤</button>
+        <button id="btn-chat" type="button" title="Say something to the riders nearby (Enter)">✎</button>
+        <button id="btn-theater" type="button" title="Theater mode: hide the game and just ride (T)">☾</button>
+        <button id="btn-walk" type="button" title="Get off and walk, or back on the bicycle (F)">⇅</button>
+        <button id="btn-sound" type="button" title="Sound (M)">♪</button>
+        <button id="btn-settings" type="button" title="Settings">⚙</button>
+        <button id="btn-gallery" type="button" title="Back to the gallery (Esc)">▢</button>
+      </div>
+      <!-- 附近玩家说的话，每句浮在说话人头顶 -->
+      <div id="bubbles"></div>
+      <!-- 站在某个镇民旁边时出现的「可以搭话」提示 -->
+      <button id="talk-tip" type="button"><kbd>R</kbd><span id="talk-who">talk</span></button>
+      <form id="chat" autocomplete="off">
+        <input
+          id="chat-input"
+          name="line"
+          maxlength="90"
+          spellcheck="false"
+          autocapitalize="sentences"
+          enterkeyhint="send"
+          placeholder="Say something to the riders nearby…"
+        />
+      </form>
+      <div id="map"></div>
+      <div id="toast"></div>
+    </div>
+
+    <!-- 排行榜面板 -->
+    <div id="board" class="hidden">
+      <div class="card">
+        <h2 id="board-title">Star leaderboard</h2>
+        <div id="board-you">
+          <p class="score">Your stars <strong id="board-score">0</strong></p>
+          <form id="board-form" autocomplete="off">
+            <label for="board-handle">✦</label>
+            <input
+              id="board-handle"
+              name="handle"
+              maxlength="16"
+              spellcheck="false"
+              autocapitalize="off"
+              autocorrect="off"
+              placeholder="your rider name"
+            />
+            <button id="board-post" type="submit">Post stars</button>
+          </form>
+        </div>
+        <p id="board-msg"></p>
+        <ol id="board-list"></ol>
+        <p id="board-empty" class="hidden">Nobody has caught a star yet. Be the first.</p>
+        <p id="board-count"></p>
+        <div class="row">
+          <button id="board-again" type="button">Ride again</button>
+          <button id="board-back" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!--
+      传送门：另一张画挂在另一面墙上。
+      进去以后在画里玩一个小游戏（抓住小鸟 / 撞碎棱镜），玩完给奖励。
+      面板分三层：入场（画框+铭牌）、游戏中的 HUD、结算。
+    -->
+    <div id="portal" class="hidden">
+      <div id="p-card">
+        <div id="p-wall"></div>
+        <div id="p-shadow"></div>
+        <div id="p-frame"></div>
+        <div id="p-lip"></div>
+        <div id="p-plaque">
+          <h2 id="p-title"></h2>
+          <p class="sub" id="p-sub"></p>
+          <p class="how" id="p-how"></p>
+          <div class="row">
+            <button id="p-play" type="button">Play</button>
+            <button id="p-back" type="button">Back to the town</button>
+          </div>
+          <p class="best" id="p-best"></p>
+        </div>
+      </div>
+      <div id="p-hud">
+        <div id="p-score"><span class="glyph">✦</span><span id="p-points">0</span><span id="p-lives"></span></div>
+        <div id="p-clock"></div>
+        <div id="p-note"></div>
+        <div id="p-custom"></div>
+        <div id="p-labels"></div>
+        <button id="p-leave" type="button" title="Back to the town (Esc)">▢</button>
+      </div>
+      <div id="p-result">
+        <div class="card">
+          <h2 id="p-r-title"></h2>
+          <p class="score"><strong id="p-r-score">0</strong></p>
+          <p id="p-r-lines"></p>
+          <p id="p-r-best"></p>
+          <p id="p-r-reward"></p>
+          <div class="row">
+            <button id="p-again" type="button">Play again</button>
+            <button id="p-done" type="button">Back to the town</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 设置：显示模式、背景音乐、四语切换 -->
+    <div id="settings" class="hidden">
+      <div class="settings-card">
+        <header><h2>Settings</h2><button id="settings-close" type="button" title="Close">×</button></header>
+        <section>
+          <h3>Display</h3>
+          <div class="seg" role="radiogroup" aria-label="Display">
+            <button type="button" data-display="window" role="radio" aria-checked="true">Window</button>
+            <button type="button" data-display="fullscreen" role="radio">Full screen</button>
+            <button type="button" data-display="borderless" role="radio">Borderless full screen</button>
+          </div>
+          <p class="settings-note">Display switching applies to the desktop app. Your choice is remembered.</p>
+        </section>
+        <section>
+          <h3>View</h3>
+          <div class="volume"><span>Zoom</span><input id="set-zoom" type="range" min="60" max="240" step="5" /><b id="set-zoom-label">100%</b></div>
+          <p class="settings-note">Mouse wheel also zooms while riding; this slider sets how far the camera sits by default.</p>
+        </section>
+        <section>
+          <h3>Rider colour</h3>
+          <div id="set-colors" class="color-grid" role="radiogroup" aria-label="Rider colour"></div>
+          <p class="settings-note" id="set-colors-note">Sixteen colours, one rider each: a colour someone already wears belongs to them.</p>
+        </section>
+        <section>
+          <h3>Time of day</h3>
+          <div class="volume"><span>Hour</span><input id="set-tod" type="range" min="0" max="1439" step="5" /><b id="set-tod-label">10:30</b></div>
+          <p class="settings-note" id="set-tod-note">The sun follows the shared pool: sunflowers by day, orbs by night.</p>
+        </section>
+        <section>
+          <h3>Music</h3>
+          <label class="check"><input id="set-music" type="checkbox" /> Music</label>
+          <label class="check"><input id="set-mute" type="checkbox" /> Mute</label>
+          <div class="volume"><span>Music volume</span><input id="set-volume" type="range" min="0" max="100" step="1" /><b id="set-volume-label">55%</b></div>
+          <p class="settings-note">Three tracks: Starry Night, Song of Elune, Shadowglen. They follow you from the gallery into the ride.</p>
+        </section>
+        <section>
+          <h3>Language</h3>
+          <div class="seg lang-seg">
+            <button type="button" data-lang="zh-CN">简体中文</button>
+            <button type="button" data-lang="zh-TW">繁體中文</button>
+            <button type="button" data-lang="en">English</button>
+            <button type="button" data-lang="nl">Nederlands</button>
+          </div>
+        </section>
+        <p class="settings-foot">Settings are saved automatically.</p>
+      </div>
+    </div>
+
+    <!-- 玩家档案：选择已有或新建 -->
+    <div id="profiles" class="hidden">
+      <div class="profiles-card">
+        <header><h2>Rider profiles</h2><button id="profiles-close" type="button" title="Close">×</button></header>
+        <p class="profiles-note">Each rider keeps their own name, colour, level, stars, distance and today’s goals.</p>
+        <div id="pf-list"></div>
+        <h3>New rider</h3>
+        <form id="pf-create-form" autocomplete="off">
+          <input id="pf-new-name" maxlength="16" placeholder="Rider name" spellcheck="false" />
+          <div id="pf-hues" role="radiogroup" aria-label="Rider colour"></div>
+          <button type="submit">Create rider</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 加载层：调色 -->
+    <div id="loading"><div class="pulse"></div><span>mixing the paint…</span></div>
+    <!-- 致命错误时显示的地方（WebGL2 缺失等） -->
+    <div id="fatal" class="hidden"></div>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "starry-nightrider",
+  "version": "1.0.0",
+  "description": "Starry Nightrider — Colyseus multiplayer edition",
+  "main": "serve.mjs",
+  "scripts": {
+    "start": "node serve.mjs --open",
+    "serve": "node serve.mjs",
+    "find": "node serve.mjs --find",
+    "build:exe": "node scripts/build-exe.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.30",
+    "@colyseus/schema": "^5.0.52",
+    "@colyseus/ws-transport": "^0.18.5",
+    "bonjour-service": "^1.4.4",
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.10",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

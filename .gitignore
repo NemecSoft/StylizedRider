@@ -1,0 +1,29 @@
+# 依赖
+node_modules/
+
+# 构建产物（130 MB 的 exe 不进仓库，构建脚本可重建）
+dist/
+*.exe
+
+# 运行时数据（玩家档案 / 排行榜 / 日志）
+data/
+*.log
+
+# 根目录上遗留的调试截图与旧天空贴图（不是游戏资源，assets/ 里的才是）
+/cypress.png
+/fill.png
+/flow.png
+/sky-1.webp
+/sky-bak.webp
+/sky-duolaameng.webp
+/sky-s.webp
+/sky.webp
+/painting-s.webp
+/skills-lock.json
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop/**/bin/
+desktop/**/obj/
