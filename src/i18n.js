@@ -415,6 +415,10 @@ const DICT = {
     tw: "聲音關著——按 M 才能聽到鎮民說話。",
   },
   "Wings!  Hold SPACE to fly": { cn: "展翅飞翔！按住空格起飞。", tw: "展翅飛翔！按住空白鍵起飛。" },
+  "Tonight the rooftops are streets too — leap off them:  W/S flip · A/D spin · E style": {
+    cn: "今晚屋顶也是街道——跳上去再冲出去：W/S 空翻 · A/D 转体 · E 花式",
+    tw: "今晚屋頂也是街道——跳上去再衝出去：W/S 空翻 · A/D 轉體 · E 花式",
+  },
   "A stray star from the rooftops  +50": { cn: "屋顶飘来一颗散星  +50", tw: "屋頂飄來一顆散星  +50" },
   "interior course unlocked": { cn: "室内路线已解锁", tw: "室內路線已解鎖" },
   "all three prisms  +400": { cn: "三块棱镜全部击碎  +400", tw: "三塊稜鏡全部擊碎  +400" },
@@ -836,6 +840,8 @@ const NL = {
   "You will not hear that rider again this ride": "Je hoort die renner deze rit niet meer",
   "Sound is off — press M to hear the townsfolk": "Geluid staat uit — druk op M om de dorpelingen te horen",
   "Wings!  Hold SPACE to fly": "Spreid je vleugels! Houd SPATIE ingedrukt om te vliegen",
+  "Tonight the rooftops are streets too — leap off them:  W/S flip · A/D spin · E style":
+    "Vanavond zijn de daken ook straten — spring erop en eraf:  W/S flip · A/D spin · E stijl",
   "A stray star from the rooftops  +50": "Een losse ster van de daken  +50",
   "interior course unlocked": "binnenbaan ontgrendeld",
   "all three prisms  +400": "alle drie prisma's  +400",

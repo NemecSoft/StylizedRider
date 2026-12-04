@@ -28,6 +28,10 @@ const EXEMPT = new Set([
   "Pool 0",
   "Server-authoritative position, spawn = (0, 0), north = +Y, east = +X, Z = height above ground",
   "Starry Nightrider", // 品牌名：英/荷保持原文，只有中文翻
+  "chat", // 荷兰语同形词
+  "Enter", // 荷兰语同形词
+  "theater", // 荷兰语同形词
+  "Zoom", // 荷兰语同形词
 ]);
 
 const LANGS = ["zh-CN", "zh-TW", "nl"];
@@ -82,6 +86,9 @@ const reDom =
 const reAttr =
   /setAttribute\(\s*["'](?:title|placeholder|alt|aria-label)["']\s*,\s*(`[^`]*`|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g;
 const reToast = /\b_d\(\s*(`[^`]*`|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g;
+// 一次性提示 wd(key, text) / 特技横幅 Cd(text) 也走同一套 toast 通道，
+// 之前漏扫这两个，rooftop 那条长英文提示就这么溜到中文界面上了。
+const reHint = /\b(?:wd|Cd)\(\s*(?:`[^`]*`\s*,\s*)?(`[^`]*`|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g;
 const reDoubleTranslate = /\$\{\s*tr\(/;
 
 function unquote(raw) {
@@ -116,7 +123,7 @@ for (const f of files) {
   const rel = path.relative(root, f).replace(/\\/g, "/");
   const lineOf = (idx) => src.slice(0, idx).split("\n").length;
 
-  for (const [re, kind] of [[reTr, "tr"], [reDom, "dom"], [reAttr, "attr"], [reToast, "toast"]]) {
+  for (const [re, kind] of [[reTr, "tr"], [reDom, "dom"], [reAttr, "attr"], [reToast, "toast"], [reHint, "hint"]]) {
     re.lastIndex = 0;
     let m;
     while ((m = re.exec(src))) {
