@@ -874,7 +874,9 @@ function nl({
     bike.root.visible = true;
     // 插值已经按服务器时间轴走；这里再加一层很短的临界阻尼，专门吃掉
     // 补丁到达抖动和离散转向。阈值只用于传送/重生/跨 warp，不会误判正常骑行。
-    const ease = 1 - Math.exp(-Math.min(n2, 0.12) * 12);
+    // 补丁现在是 64 Hz（15.6 ms 一个样本），阻尼时间常数从 83 ms 收到 50 ms：
+    // 再慢就会明显"队友慢半拍"，再快则会把 16 ms 的抖动直接抖到画面上。
+    const ease = 1 - Math.exp(-Math.min(n2, 0.12) * 20);
     if (
       e2.smoothX === undefined ||
       Math.abs(vx - e2.smoothX) > 30 ||
@@ -888,7 +890,7 @@ function nl({
       e2.smoothX += (vx - e2.smoothX) * ease;
       e2.smoothZ += (vz - e2.smoothZ) * ease;
       e2.smoothY += (s2 - e2.smoothY) * ease;
-      e2.smoothYaw += angleDiff(e2.smoothYaw, -yaw) * Math.min(1, n2 * 30);
+      e2.smoothYaw += angleDiff(e2.smoothYaw, -yaw) * Math.min(1, n2 * 45);
     }
     bike.root.position.set(e2.smoothX + (e2.knockX || 0) * knock, e2.smoothY, e2.smoothZ + (e2.knockZ || 0) * knock);
     bike.root.rotation.y = e2.smoothYaw;
