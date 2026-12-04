@@ -9,6 +9,7 @@
  *   3. 房间满 16 人时明确提示“服务器已满”，加入按钮不可用。
  */
 import { tr } from "../i18n.js";
+import { paintNeutral } from "../../shared/riderPalette.mjs";
 
 const CLEAN = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 6);
 const SLOT_TOTAL = (slots) => (Array.isArray(slots) ? slots.length : 16);
@@ -101,6 +102,7 @@ export function netLobby({
       b.dataset.slot = String(i);
       b.style.setProperty("--hue", String(s.hue));
       b.style.setProperty("--lit", s.tone ? "63%" : "44%");
+      paintNeutral(b, s.tone);
       const free = isFree(i);
       if (!free) {
         b.disabled = true;

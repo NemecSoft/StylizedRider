@@ -1,5 +1,9 @@
-/** 检查 16 色在 Lab 空间里的最小间距：太小说明两个颜色玩家分不出来。 */
-import { SLOTS, TONES } from "../shared/riderPalette.mjs";
+/**
+ * 检查 16 色在 Lab 空间里的最小间距：太小说明两个颜色玩家分不出来。
+ * 纯白 / 纯黑是灰阶（饱和度 0），按 hsl(h, 0, l) 计算，和游戏里 riderColors 的口径一致。
+ * 注意：同一色相家族的“深/亮两档”本来就该像，不算冲突，只在跨家族之间比。
+ */
+import { SLOTS, TONES, isNeutral } from "../shared/riderPalette.mjs";
 
 function hsl2rgb(h, s, l) {
   h = (((h % 360) + 360) % 360) / 360;
@@ -23,14 +27,36 @@ function lab(rgb) {
 const hex = (rgb) => "#" + rgb.map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255).toString(16).padStart(2, "0")).join("");
 const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+const MIN_D = 15; // ΔE 低于这个值，远处两个骑手就分不清了
+
 const cols = SLOTS.map((s, i) => {
-  const r = hsl2rgb(s.hue, 0.58, TONES[s.tone].smock);
-  return { i, hue: s.hue, tone: s.tone, hex: hex(r), lab: lab(r) };
+  const neutral = isNeutral(s.tone);
+  const rgb = neutral ? hsl2rgb(0, 0, s.lit) : hsl2rgb(s.hue, 0.58, TONES[s.tone].smock);
+  return { i, hue: s.hue, tone: s.tone, neutral, hex: hex(rgb), lab: lab(rgb) };
 });
-const rows = [];
+
+console.log(cols.map((c) => `${String(c.i).padStart(2)} ${c.neutral ? "灰阶" : `h${String(c.hue).padStart(3)}`} t${c.tone} ${c.hex}`).join("\n"));
+
+const cross = [];
 for (let i = 0; i < cols.length; i++)
-  for (let j = i + 1; j < cols.length; j++) rows.push({ a: i, b: j, d: d(cols[i].lab, cols[j].lab) });
-rows.sort((x, y) => x.d - y.d);
-console.log(cols.map((c) => `${String(c.i).padStart(2)} h${String(c.hue).padStart(3)} t${c.tone} ${c.hex}`).join("\n"));
-console.log("\n最接近的 6 对：");
-for (const r of rows.slice(0, 6)) console.log(`  #${r.a} vs #${r.b}  ΔE=${r.d.toFixed(1)}`);
+  for (let j = i + 1; j < cols.length; j++) {
+    if (!cols[i].neutral && !cols[j].neutral && cols[i].hue === cols[j].hue) continue; // 同家族两档是故意的
+    cross.push({ a: cols[i], b: cols[j], d: d(cols[i].lab, cols[j].lab) });
+  }
+cross.sort((x, y) => x.d - y.d);
+console.log("\n最接近的 6 对（跨家族）：");
+for (const r of cross.slice(0, 6)) console.log(`  #${r.a.i} vs #${r.b.i}  ΔE=${r.d.toFixed(1)}`);
+
+const fails = [];
+if (cols.length !== 16) fails.push(`槽位数 ${cols.length}，应为 16`);
+const whites = cols.filter((c) => c.tone === 2).length;
+const blacks = cols.filter((c) => c.tone === 3).length;
+if (whites !== 1) fails.push(`纯白槽位 ${whites} 个，应为 1`);
+if (blacks !== 1) fails.push(`纯黑槽位 ${blacks} 个，应为 1`);
+if (cross[0].d < MIN_D) fails.push(`最近一对 ΔE=${cross[0].d.toFixed(1)} < ${MIN_D}（#${cross[0].a.i} vs #${cross[0].b.i}）`);
+
+if (fails.length) {
+  for (const f of fails) console.log(`FAIL ${f}`);
+  process.exit(1);
+}
+console.log(`\nPASS 16 槽位互斥色板，最接近的一对 ΔE=${cross[0].d.toFixed(1)} ≥ ${MIN_D}`);

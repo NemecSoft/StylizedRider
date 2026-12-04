@@ -12,6 +12,7 @@
  */
 
 import { tr } from "../i18n.js";
+import { paintNeutral } from "../../shared/riderPalette.mjs";
 
 var Xl = `/api/leaderboard`,
   NAME_KEY = `nightrider-name`,
@@ -56,6 +57,7 @@ function eu(e) {
   let t = document.createElement(`span`);
   (t.className = `pic`),
     t.style.setProperty(`--hue`, Number.isFinite(+e.hue) ? +e.hue : 45),
+    paintNeutral(t, Number(e.tone) || 0),
     (t.textContent = (String(e.name || `✦`).replace(/_/g, ``)[0] || `✦`).toUpperCase());
   return t;
 }

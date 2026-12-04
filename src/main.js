@@ -32,7 +32,7 @@ import { netInvite } from "./net/invite.js";
 import { netLobby } from "./net/lobby.js";
 import { initI18n, tr } from "./i18n.js";
 import { active as activeProfile, syncProfiles, localizeDefaultName, update as updateProfile, addOrbs, addDelivery, addDistance, startRide as startProfileRide } from "./game/profile.js";
-import { SLOTS as RIDER_SLOTS } from "../shared/riderPalette.mjs";
+import { SLOTS as RIDER_SLOTS, paintNeutral, cssOf } from "../shared/riderPalette.mjs";
 import { initProfileUI, profileSelectedSlot, closeProfiles } from "./ui/profile-ui.js";
 import { initSettings, isSettingsOpen, closeSettings, syncTime, syncColors, bindColorPicker, settings as readSettings } from "./ui/settings.js";
 import { dayFactor, twilightFactor } from "./game/tod.js";
@@ -87,6 +87,7 @@ function paintSwatch(b, slot) {
   const s = SLOTS[slot];
   b.style.setProperty(`--hue`, String(s.hue));
   b.style.setProperty(`--lit`, swatchLight(s.tone));
+  paintNeutral(b, s.tone); // 纯白/纯黑：把饱和度压到 0，明度拉满/压暗
   b.dataset.slot = String(slot);
 }
 
@@ -881,6 +882,7 @@ function od(opts = {}) {
       code: opts.code || null,
       slot,
       hue,
+      tone: SLOTS[slot]?.tone ?? 0,
     }),
     // start 会重置连接状态，名字要在它之后设，确保这一次进房用的就是新名字。
     wantName && Pu.setName?.(wantName),
@@ -1143,7 +1145,7 @@ function paintBoard(e) {
     let o = document.createElement(`span`);
     (o.className = `rk`), (o.textContent = String(r + 1));
     let s = document.createElement(`i`);
-    (s.className = `chip`), s.style.setProperty(`--hue`, i.hue);
+    (s.className = `chip`), s.style.setProperty(`--hue`, i.hue), paintNeutral(s, i.tone);
     let c = document.createElement(`span`);
     (c.className = `nm`), (c.textContent = i.name || `rider`);
     let l = document.createElement(`span`);
@@ -1633,7 +1635,7 @@ function Vd(e) {
         Y(`mate-name`).textContent = mp.name;
         Y(`mate-dist`).textContent = label;
         Y(`mate-arrow`).textContent = fwd >= 0 ? `↑` : `↓`;
-        mate.style.setProperty(`--hl`, `hsl(${mp.hue}, 80%, 62%)`);
+        mate.style.setProperty(`--hl`, cssOf(mp.hue, mp.tone));
       }
       mate.classList.remove(`hidden`);
     } else {

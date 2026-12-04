@@ -13,7 +13,7 @@
 import { Client, getStateCallbacks } from "../../vendor/colyseus.js";
 import { Vector3, Vector4 } from "../../vendor/three.module.js";
 import { TICK_RATE } from "../../shared/tick.mjs";
-import { SLOTS, SLOT_COUNT, slotOf } from "../../shared/riderPalette.mjs";
+import { SLOTS, SLOT_COUNT, slotOf, paintNeutral, cssOf } from "../../shared/riderPalette.mjs";
 import { angleDiff, clamp } from "../lib/mathx.js";
 import { tr } from "../i18n.js";
 import { warpX, warpZ } from "../lib/warp.js";
@@ -315,7 +315,7 @@ function nl({
     const spawn = O ? [O.gx, O.gz, O.y, O.heading, Number(l().world) || 0] : [0, 0, 0, 0, 0];
     const name = String(myName || "rider").slice(0, 16);
     const r = new Client(_.debug.endpoint);
-    const options = { name, spawn, slot: join.slot ?? null, hue: join.hue };
+    const options = { name, spawn, slot: join.slot ?? null, hue: join.hue, tone: join.tone ?? null };
     let request;
     if (join.mode === "create" || join.mode === "solo") {
       request = r.create(ROOM, { ...options, solo: join.mode === "solo", title: `${name}'s room` });
@@ -351,7 +351,7 @@ function nl({
 
         room.onMessage("said", (msg) => {
           trace("in", "said", msg);
-          if (typeof msg?.text === "string") h?.(msg.id, msg.hue, msg.text, msg.id === _.me?.id);
+          if (typeof msg?.text === "string") h?.(msg.id, msg.hue, msg.text, msg.id === _.me?.id, { tone: Number(msg.tone) || 0 });
         });
         room.onMessage("bump", (msg) => {
           trace("in", "bump", msg);
@@ -655,7 +655,7 @@ function nl({
       const nm = info ? info.name : "rider";
       const shown = `${tr("Teammate")} · ${nm}`;
       if (tag.name !== shown) { tag.name = shown; tag.txt.textContent = shown; }
-      if (tag.hue !== a2.hue) { tag.hue = a2.hue; tag.el.style.setProperty("--hue", a2.hue); }
+      if (tag.hue !== a2.hue) { tag.hue = a2.hue; tag.el.style.setProperty("--hue", a2.hue); paintNeutral(tag.el, a2.tone); }
       tagV.set(c.x, c.y + 2.05 + bend * (dx * dx + dz * dz), c.z).project(cam);
       if (tagV.z < -1 || tagV.z > 1 || Math.abs(tagV.x) > 1.15 || Math.abs(tagV.y) > 1.15) {
         if (tag.on) { tag.on = false; tag.el.style.display = "none"; }
@@ -674,7 +674,7 @@ function nl({
     const list = [];
     const state = room?.state;
     state?.players?.forEach?.((p, id) => {
-      list.push({ id, name: String(p.name || "rider"), hue: p.hue, stars: Number(p.total) || 0, carried: Number(p.carried) || 0 });
+      list.push({ id, name: String(p.name || "rider"), hue: p.hue, tone: Number(p.tone) || 0, stars: Number(p.total) || 0, carried: Number(p.carried) || 0 });
     });
     list.sort((a2, b2) => b2.stars - a2.stars || b2.carried - a2.carried || String(a2.id).localeCompare(String(b2.id)));
     const sig = list.map((x) => `${x.id}:${x.name}:${x.stars}`).join("|") + "#" + list.length;
@@ -774,8 +774,8 @@ function nl({
     for (const e2 of cand) {
       const last = e2.snaps[e2.snaps.length - 1];
       if (!last) continue;
-      e2.dot ||= { wx: 0, wz: 0, color: `hsl(${e2.hue}, 80%, 62%)` };
-      e2.dot.color = `hsl(${e2.hue}, 80%, 62%)`;
+      e2.dot ||= { wx: 0, wz: 0, color: cssOf(e2.hue, e2.tone) };
+      e2.dot.color = cssOf(e2.hue, e2.tone);
       e2.dot.wx = e2.model ? e2.model.bike.root.position.x : warpX(last.s[0], last.s[1]);
       e2.dot.wz = e2.model ? e2.model.bike.root.position.z : warpZ(last.s[0], last.s[1]);
       _.dots.push(e2.dot);
@@ -988,7 +988,7 @@ function nl({
       const dz = Number(p.z) - Number(me.z);
       const dist = Math.hypot(dx, dz);
       if (!best || dist < best.dist) {
-        best = { id, name: p.name || "rider", hue: p.hue, dx, dz, dist };
+        best = { id, name: p.name || "rider", hue: p.hue, tone: Number(p.tone) || 0, dx, dz, dist };
       }
     });
     return best;
@@ -1056,6 +1056,7 @@ function nl({
       roomId: opts.roomId || null,
       code: opts.code || null,
       hue: Number.isFinite(Number(opts.hue)) ? Number(opts.hue) : null,
+      tone: Number.isFinite(Number(opts.tone)) ? Number(opts.tone) : null,
       slot: slotOf(opts.slot) >= 0 ? slotOf(opts.slot) : null,
     };
     _.mode = join.mode;
@@ -1145,6 +1146,7 @@ function al({ box: e, layer: t, camera: n, shared: r, where: i, send: a, onOpen:
                   u.add(e), n.remove(), l.delete(e), s?.();
                 })),
             t.appendChild(n),
+            paintNeutral(n, a?.tone), // 纯白/纯黑骑手的气泡描边也跟着变灰
             (o = { el: n, t: 0 }),
             l.set(e, o);
         }

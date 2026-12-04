@@ -6,6 +6,7 @@ import { tr } from "../i18n.js";
 import {
   active, profiles, select, create, update, levelInfo, title, goalRows, SLOTS, onProfileChange,
 } from "../game/profile.js";
+import { paintNeutral, neutralStyle } from "../../shared/riderPalette.mjs";
 
 let current = null;
 let changeCb = null;
@@ -22,6 +23,7 @@ function profileCard(p) {
   const lv = levelInfo(p.xp);
   el("pf-avatar").style.setProperty("--hue", String(p.hue));
   el("pf-avatar").style.setProperty("--lit", p.tone ? "70%" : "46%");
+  paintNeutral(el("pf-avatar"), p.tone);
   el("pf-name").textContent = p.name;
   el("pf-level").textContent = `${tr("Lv.")}${lv.level}`;
   el("pf-title").textContent = title(lv.level);
@@ -71,6 +73,7 @@ function renderHues() {
     b.dataset.slot = String(slot);
     b.style.setProperty("--hue", String(s.hue));
     b.style.setProperty("--lit", s.tone ? "70%" : "44%");
+    paintNeutral(b, s.tone);
     b.title = tr("Rider colour");
     b.classList.toggle("on", Number(current?.slot) === slot);
     b.addEventListener("click", () => {
@@ -92,7 +95,7 @@ function renderList() {
     row.type = "button";
     row.className = `pf-row${p.id === current?.id ? " on" : ""}`;
     row.innerHTML = `
-      <span class="pf-dot" style="--hue:${p.hue}"></span>
+      <span class="pf-dot" style="--hue:${p.hue};${neutralStyle(p.tone)}"></span>
       <span class="pf-row-main"><b>${escapeHtml(p.name)}</b><i>Lv.${lv.level} · ${title(lv.level)} · ${Math.round(p.stars).toLocaleString()} ✦</i></span>
       <span class="pf-row-use">${p.id === current?.id ? tr("Playing") : tr("Choose")}</span>
     `;

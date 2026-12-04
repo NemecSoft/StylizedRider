@@ -17,7 +17,7 @@
  *
  * 服务器 → 客户端：
  *   状态补丁（Colyseus schema，约 20 Hz）——玩家位置、颜色、分数都在这里
- *   said  { id, name, hue, text }
+ *   said  { id, name, hue, tone, text }
  *   bump  { a, v }
  *   lost  { n, hue }   /  knocked { n, hue }
  *   orbTaken { key, id } / orbDenied { key } / orbSnapshot { keys }
@@ -172,6 +172,7 @@ export class NightRoom extends Room {
         id: client.sessionId,
         name: player.name || "rider",
         hue: player.hue,
+        tone: player.tone,
         text,
       });
     });

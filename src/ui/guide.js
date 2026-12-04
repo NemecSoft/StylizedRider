@@ -158,8 +158,21 @@ function tl(e, t) {
  * 远处一眼就能分清谁是谁。名字牌和 HUD 里的小圆点也用同一个 hue。
  * tone=0 深色、1 亮色：同一色相给两档明度，16 个槽位才拉得开。
  */
+const NEUTRAL_LIT = {
+  // 纯白骑手：整套衣服都是灰阶，靠明度差把罩衫/围巾/帽子分开，不然会糊成一团白。
+  2: { frame: 0.9, smock: 0.93, smockLight: 0.99, smockDark: 0.8, scarf: 0.86, hat: 0.97, hatShade: 0.84, trousers: 0.88, feather: 0.97, featherGold: 1, featherBlue: 0.84 },
+  // 纯黑骑手：比夜里最暗的地方还暗一点，远处就是一个剪影——这就是要的效果。
+  3: { frame: 0.12, smock: 0.07, smockLight: 0.15, smockDark: 0.03, scarf: 0.18, hat: 0.1, hatShade: 0.05, trousers: 0.07, feather: 0.13, featherGold: 0.22, featherBlue: 0.05 },
+};
+
 function riderColors(e, t, tone) {
-  let n = tl(e, t);
+  const grey = NEUTRAL_LIT[tone];
+  let n = tl(e, grey ? 0 : t);
+  if (grey) {
+    // 纯白/纯黑不看色相，饱和度直接 0。
+    for (const [k, lit] of Object.entries(grey)) n[k] = Zc(0, 0, lit);
+    return n;
+  }
   const v = tone ? 0.63 : 0.38; // 罩衫明度
   return (
     (n.smock = Zc(t, 0.58, v)),

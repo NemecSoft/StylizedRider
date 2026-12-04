@@ -6,7 +6,7 @@
 import { setLang, currentLang, tr } from "../i18n.js";
 import { setMusicMode, setVolume, setMuted, isMuted } from "../audio/music.js";
 import { formatHour } from "../game/tod.js";
-import { SLOTS } from "../../shared/riderPalette.mjs";
+import { SLOTS, paintNeutral } from "../../shared/riderPalette.mjs";
 
 const KEY = "nightrider-settings-v1";
 const KEY_BAK = "nightrider-settings-v1.bak";
@@ -205,6 +205,7 @@ export function syncColors(rows, connected = false) {
       b.dataset.slot = String(slot);
       b.style.setProperty("--hue", String(s.hue));
       b.style.setProperty("--lit", s.tone ? "70%" : "44%");
+      paintNeutral(b, s.tone);
       b.setAttribute("role", "radio");
       b.addEventListener("click", () => colorPick(slot));
       wrap.appendChild(b);
