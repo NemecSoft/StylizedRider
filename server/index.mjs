@@ -60,17 +60,64 @@ function localRoomList() {
     .filter(Boolean);
 }
 
+/**
+ * 找一个能用的端口。
+ *   · 给了喜欢的端口：从它往后试 12 个（多开时天然排成 8070/8071/…）；
+ *   · 全都占着，或者干脆传 0：交给系统挑一个空闲端口（绝不会和别的应用撞）。
+ * 返回真正能监听的端口号。
+ */
+/**
+ * 端口探测。
+ * Windows 的 SO_REUSEADDR 允许"已经有人在听"的端口再被 bind 成功，
+ * 所以不能只信 listen 成功——先真连一下，连得上就说明有人占着。
+ */
+function probeConnect(port) {
+  return new Promise((resolve) => {
+    const s = net.connect({ port, host: "127.0.0.1" });
+    const fin = (free) => {
+      s.removeAllListeners();
+      s.destroy();
+      resolve(free);
+    };
+    s.setTimeout(350);
+    s.once("connect", () => fin(false)); // 有人在听 → 不空
+    s.once("timeout", () => fin(true));
+    s.once("error", () => fin(true)); // 连不上 → 空
+  });
+}
+
 async function freePort(preferred) {
-  for (let p = preferred; p < preferred + 12; p++) {
-    const ok = await new Promise((resolve) => {
+  const probe = async (p) => {
+    if (p > 0 && !(await probeConnect(p))) return 0;
+    return new Promise((resolve) => {
       const s = net.createServer();
-      s.once("error", () => resolve(false));
-      s.once("listening", () => s.close(() => resolve(true)));
+      s.once("error", () => resolve(0));
+      s.once("listening", () => {
+        const got = s.address()?.port || p;
+        s.close(() => resolve(got));
+      });
       s.listen(p, "0.0.0.0");
     });
-    if (ok) return p;
+  };
+  if (Number.isFinite(preferred) && preferred > 0) {
+    for (let p = preferred; p < preferred + 12; p++) {
+      const got = await probe(p);
+      if (got) return got;
+    }
   }
-  return preferred;
+  // 系统分配：listen(0) 之后读回真实端口
+  return (await probe(0)) || 0;
+}
+
+/** 把“本次服务用的端口”写到 %LOCALAPPDATA%\\StarryNightrider\\port.txt，
+ *  脚本、GUI、二次启动都能据此找到正在跑的那一局，不用再写死 8070。 */
+function writePortHint(port) {
+  try {
+    const base = process.env.LOCALAPPDATA || process.env.XDG_RUNTIME_DIR || os.tmpdir();
+    const dir = path.join(base, "StarryNightrider");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "port.txt"), String(port), "utf8");
+  } catch {}
 }
 
 function openBrowser(url) {
@@ -145,10 +192,12 @@ export async function startServer({
     try { await api?.close?.(); } catch {}
     setTimeout(() => process.exit(code), 120);
   };
-  const actualPort = await freePort(port);
+  let actualPort = await freePort(port);
   const assets = await createAssets(root);
   const leaderboard = createLeaderboard(dataDir);
   const profileStore = createProfiles(dataDir);
+  /** 卡顿取证落盘：data/diag-<port>.jsonl（每行一条，超过 4 MB 滚动一次）。 */
+  const diagFile = path.join(dataDir, `diag-${actualPort}.jsonl`);
   const instanceId = randomUUID();
   const httpServer = http.createServer();
   const transport = new WebSocketTransport({
@@ -271,6 +320,33 @@ export async function startServer({
 
       app.get("/api/health", (_req, res) => res.json({ ok: true, room: ROOM_NAME, port: actualPort }));
 
+      // 卡顿取证：exe 版（WebView2）没有 DevTools，客户端每遇到一次掉帧就把现场
+      // 记一条 POST 上来，服务端按行追加到 data/diag-<port>.jsonl。
+      // 之后直接看文件就能知道：哪一秒、掉多久、当时地块构建用了多少、堆多大、几个人在场。
+      app.post("/api/diag", (req, res) => {
+        const body = req.body || {};
+        const events = Array.isArray(body.events) ? body.events.slice(0, 80) : [];
+        if (!events.length) return res.json({ ok: true, written: 0 });
+        try {
+          fs.mkdirSync(dataDir, { recursive: true });
+          const line = events.map((e) => JSON.stringify({ at: e.at || Date.now(), ...e })).join("\n") + "\n";
+          fs.appendFileSync(diagFile, line);
+          if (fs.statSync(diagFile).size > 4 * 1024 * 1024) fs.renameSync(diagFile, `${diagFile}.1`);
+        } catch {}
+        res.json({ ok: true, written: events.length });
+      });
+
+      app.get("/api/diag", (req, res) => {
+        try {
+          const limit = Math.min(2000, Math.max(1, Number(req.query.limit) || 200));
+          const text = fs.readFileSync(diagFile, "utf8");
+          const lines = text.trimEnd().split("\n").slice(-limit);
+          res.type("text/plain").send(lines.join("\n"));
+        } catch {
+          res.type("text/plain").send("");
+        }
+      });
+
       // 主机窗口的心跳。GUI 开着窗口时每 3 秒打一次；窗口被关掉/被强杀/崩溃，
       // 心跳断掉，服务就自己退出——和多台真机一样，主机没了这局就没了。
       // 网页直接打开（没有 GUI）时没人打心跳，lastHostPing 一直是 0，不会被误杀。
@@ -324,7 +400,21 @@ export async function startServer({
 
   game.define(ROOM_NAME, NightRoom);
 
-  await game.listen(actualPort, host);
+  // 端口在"探测完"到"真正监听"之间可能被别人抢走（尤其 Windows 上），
+  // 所以监听失败要顺着往后挪，最后交给系统分配，而不是直接崩。
+  let bound = false;
+  for (let attempt = 0; attempt < 8 && !bound; attempt++) {
+    try {
+      await game.listen(attempt === 0 ? actualPort : 0, host);
+      bound = true;
+    } catch (err) {
+      if (err?.code !== "EADDRINUSE") throw err;
+      log(`  端口 ${actualPort} 刚被占用，换一个…`);
+      if (attempt === 0) actualPort = (await freePort(0)) || 0;
+    }
+  }
+  if (!bound) throw new Error("没有可用端口");
+  actualPort = game.port || actualPort;
 
   discovery = startDiscovery({
     port: actualPort,
@@ -334,6 +424,10 @@ export async function startServer({
   });
 
   const urls = lanUrls(actualPort);
+  writePortHint(actualPort);
+  // 机器可读的一行：GUI 直接从 stdout 抓它就知道服务真正落在哪个端口，
+  // 不会再出现"服务被挤到 8071、窗口却去连 8070"这种错位。
+  log(`NIGHTRIDER_PORT=${actualPort}`);
   log(`Starry Nightrider  http://127.0.0.1:${actualPort}/`);
   if (host === "0.0.0.0" || host === "::") {
     for (const u of urls) log(`  同一 Wi-Fi 下的其它设备：${u.url}`);

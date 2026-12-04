@@ -175,22 +175,9 @@ var bo = 2,
         n = this.N,
         r = this.W,
         i = t.chunk;
-      t.k === 0 && t.fresh && (r.reset(i.x, i.z, i.gx, i.gz), r.setLamps(i.lamps), (r.census = [])),
-        (t.fresh &&= (n.reset(i.x, i.z, i.gx, i.gz), n.setLamps(i.lamps), !1));
-      let a = i.ci * bo + (t.k % bo),
-        o = i.cj * bo + Math.floor(t.k / bo),
-        s = De(a, o);
-      if (!t.ph) {
-        for (; t.hi < s.houses.length; ) if ((Fe(n, s.houses[t.hi++], s), performance.now() > e)) return;
-        (qe(n, s), we(n, s), (t.ph = 1));
-        if (performance.now() > e) return;
-      }
-      if (n.nv > 0) {
-        let e = this.solid(n, i.x, i.z);
-        (e.visible = !1), i.near.push(e), this.group.add(e);
-      }
-      for (let e of [v(`x`, a, o), v(`z`, a, o)]) Be(r, e);
-      if ((Ht(r, s), t.k++, (t.hi = 0), (t.ph = 0), (t.fresh = !0), t.k >= 4)) {
+      // 收尾：四格都铺完，只剩"把这一格并成一个 mesh"。合成本身可能吃掉几十毫秒，
+      // 所以让它单独占一帧的头一段，而不是接在别的活儿后面硬挤。
+      if (t.k >= 4) {
         if (r.nv > 0) {
           let e = new Mesh(r.build(), this.walkerMat);
           e.position.set(i.x, 0, i.z),
@@ -201,7 +188,32 @@ var bo = 2,
             this.group.add(e);
         }
         (i.people = r.census || []), (r.census = null), (i.nearReady = !0), (this.njob = null);
+        return;
       }
+      if (t.k === 0 && t.fresh) {
+        r.reset(i.x, i.z, i.gx, i.gz), r.setLamps(i.lamps), (r.census = []);
+        n.reset(i.x, i.z, i.gx, i.gz), n.setLamps(i.lamps), (t.fresh = !1);
+      }
+      let a = i.ci * bo + (t.k % bo),
+        o = i.cj * bo + Math.floor(t.k / bo),
+        s = De(a, o);
+      if (!t.ph) {
+        for (; t.hi < s.houses.length; ) if ((Fe(n, s.houses[t.hi++], s), performance.now() > e)) return;
+        qe(n, s), we(n, s), (t.ph = 1);
+      }
+      if (performance.now() > e) return;
+      // 送进光栅器的这组动作必须一次做完：中途被打断重来一次就多一块网格，
+      // 堆积起来会把帧时间和内存同时拖垮（曾经就是这么炸的）。
+      if (!t.sd) {
+        if (n.nv > 0) {
+          let e = this.solid(n, i.x, i.z);
+          (e.visible = !1), i.near.push(e), this.group.add(e);
+        }
+        for (let e of [v(`x`, a, o), v(`z`, a, o)]) Be(r, e);
+        t.sd = 1;
+      }
+      if (performance.now() > e) return;
+      Ht(r, s), t.k++, (t.hi = 0), (t.ph = 0), (t.sd = 0), (t.fresh = !0);
     }
     retarget(t, n) {
       (this.nearDirty || Math.hypot(t - this.nearAt.x, n - this.nearAt.z) > 14) &&
@@ -239,7 +251,20 @@ var bo = 2,
       }
     }
     work(e) {
-      let t = performance.now() + e;
+      let t = performance.now() + e,
+        a0 = performance.now();
+      // 先铺"眼皮底下的房子"（近景），再铺远处的画布：反过来会让远景吃掉全部预算，
+      // 近景越堆越多，最后一次性砸下来变成可见的大卡顿。
+      for (let e = 0; e < 2 && performance.now() < t - 1.2; e++) {
+        if (!this.njob) {
+          let e = this.nearQueue.shift();
+          if (!e) break;
+          if (e.nearReady || this.chunks.get(e.ci * 65536 + e.cj) !== e) continue;
+          this.njob = { chunk: e, k: 0, hi: 0, ph: 0, sd: 0, fresh: !0 };
+        }
+        this.stepNear(t);
+      }
+      let n0 = performance.now();
       do {
         if (!this.job) {
           let e = this.queue.shift();
@@ -249,15 +274,8 @@ var bo = 2,
         }
         this.stepJob();
       } while (performance.now() < t);
-      for (let e = 0; e < 2 && performance.now() < t; e++) {
-        if (!this.njob) {
-          let e = this.nearQueue.shift();
-          if (!e) break;
-          if (e.nearReady || this.chunks.get(e.ci * 65536 + e.cj) !== e) continue;
-          this.njob = { chunk: e, k: 0, hi: 0, ph: 0, fresh: !0 };
-        }
-        this.stepNear(t);
-      }
+      // 分段耗时留给卡顿取证：知道是近景合并还是远景画布在花时间。
+      this.lastSplit = [+(n0 - a0).toFixed(2), +(performance.now() - n0).toFixed(2)];
     }
     get pending() {
       return this.queue.length + +!!this.job + this.nearQueue.length + +!!this.njob;

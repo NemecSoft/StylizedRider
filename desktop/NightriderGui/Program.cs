@@ -19,6 +19,9 @@ internal static class Program
     // --no-server 的窗口（多开测试里的客机）不碰服务，关掉自己就行。
     private static bool _ownsServer;
     private static int _serverPort = PreferredPort;
+    // 服务真正落在哪个端口：服务启动时会在 stdout 打一行 NIGHTRIDER_PORT=<n>。
+    // 默认端口被别的应用占了时它会顺延（甚至由系统分配），GUI 必须听它报的，不能自己猜。
+    private static int _reportedPort;
 
     /// <summary>
     /// 命令行参数。平时双击运行不需要任何参数；联机测试时用它把窗口摆成互不遮挡的网格。
@@ -130,6 +133,18 @@ internal static class Program
         if (opt.NoServer)
         {
             // 多窗口测试：服务由脚本统一起好，窗口只负责连，绝不各起一台（会分成两个世界）。
+            // 没显式 --port 时先问 port.txt：服务被挤到别的端口也能自己找上去，
+            // 不用人工同步端口号。
+            if (!opt.StrictPort)
+            {
+                var hint = ReadPortHint();
+                if (hint > 0 && IsNightriderServer(hint)) port = hint;
+            }
+            if (!IsNightriderServer(port))
+            {
+                var hint = ReadPortHint();
+                if (hint > 0 && hint != port && IsNightriderServer(hint)) port = hint;
+            }
             if (!IsNightriderServer(port))
             {
                 MessageBox.Show(
@@ -188,7 +203,16 @@ internal static class Program
                     StopServer();
                     return;
                 }
+                // 服务可能没落在我们要的端口上（那一瞬间被抢、或系统分配）。
+                // 以它自己报的端口为准，端口文件作兜底。
                 port = target;
+                if (_reportedPort > 0 && _reportedPort != target && IsNightriderServer(_reportedPort))
+                    port = _reportedPort;
+                else
+                {
+                    var hint = ReadPortHint();
+                    if (hint > 0 && hint != target && IsNightriderServer(hint)) port = hint;
+                }
             }
             // 走到这里，服务要么是这扇窗刚起的，要么是本机已有的：都算它当房主，
             // 关窗就把服务一起带走（客机窗口用 --no-server，不会碰这里）。
@@ -470,7 +494,14 @@ internal static class Program
             _serverLog = new StreamWriter(LogPath(), append: false, System.Text.Encoding.UTF8) { AutoFlush = true };
             _serverProcess.OutputDataReceived += (_, e) =>
             {
-                if (e.Data is not null) _serverLog?.WriteLine(e.Data);
+                if (e.Data is null) return;
+                // NIGHTRIDER_PORT=8073 是服务和 GUI 之间的约定：真实端口只有服务自己知道。
+                if (e.Data.StartsWith("NIGHTRIDER_PORT=", StringComparison.Ordinal))
+                {
+                    if (int.TryParse(e.Data.Substring("NIGHTRIDER_PORT=".Length).Trim(), out var p) && p > 0)
+                        _reportedPort = p;
+                }
+                _serverLog?.WriteLine(e.Data);
             };
             _serverProcess.ErrorDataReceived += (_, e) =>
             {
@@ -551,9 +582,26 @@ internal static class Program
         return port;
     }
 
+    /// <summary>服务启动后会把真实端口写在这里，多窗口/多进程靠它对齐端口。</summary>
+    private static int ReadPortHint()
+    {
+        try
+        {
+            var file = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "StarryNightrider",
+                "port.txt");
+            if (!File.Exists(file)) return 0;
+            return int.TryParse(File.ReadAllText(file).Trim(), out var p) && p > 0 ? p : 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
     private static string LogPath() =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Path.Combine(            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "StarryNightrider",
             "server.log");
 

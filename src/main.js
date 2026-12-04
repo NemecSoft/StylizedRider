@@ -822,23 +822,31 @@ du.addEventListener(`webglcontextrestored`, () => {
   glClearWarn();
   Qu();
 });
+// 画布保活看门狗。
+// 坑：gl.getError() 是同步调用，会逼渲染进程等 GPU 把队列跑完——实测在 WebView2 里
+// 每次能把主线程钉住 45~52ms，每 1.5 秒来一下，就是玩家嘴里"一卡一卡的"。
+// 所以平时一次都不许碰 GL，只有"画面真的连续不更新"时才去问错误码。
 setInterval(() => {
   if (document.hidden || Z.manual) return;
+  const f = fu.info.render.frame;
+  if (f !== glFrame) {
+    glFrame = f;
+    glFrameAt = performance.now();
+    glClearWarn();
+    return;
+  }
+  if (Z.state === `title`) return;
+  const stalled = performance.now() - glFrameAt;
+  if (stalled < 1200) return;
   const rt = vu.sceneRT,
     d = rt?.depthTexture;
   if (d && (d.image.width !== rt.width || d.image.height !== rt.height)) glRepairTargets();
   try {
     if (fu.getContext().getError() === 1286) glRepairTargets(true);
   } catch {}
-  const f = fu.info.render.frame;
-  if (f !== glFrame) {
-    glFrame = f;
-    glFrameAt = performance.now();
-    glClearWarn();
-  } else if (Z.state !== `title` && performance.now() - glFrameAt > 4000) {
+  if (performance.now() - glFrameAt > 4000)
     glWarn(tr(`The 3D view stopped updating — reloading the painting…`));
-  }
-}, 1500);
+}, 1000);
 
 var nd = 0.15,
   rd = 8.2,
@@ -1906,6 +1914,7 @@ function recoverRide(e, paused) {
 }
 
 function uf(e) {
+  const tp0 = performance.now();
   // 昼夜：联机时服务器权威；单人/断线时本地用同一份共享池规则兜底。
   syncCycle(e);
   const ti = Z.state !== `title` ? Pu.time?.() : null;
@@ -2091,15 +2100,99 @@ function uf(e) {
       (2 * Math.tan((hu.fov * Gt) / 2)) /
       (vu.height * (hu.view && hu.view.enabled ? hu.view.fullHeight / hu.view.height : 1)));
   let a = Nu ? Nu.scene : null;
-  a || (ju.retarget(t, n), ju.work(Z.loading ? 24 : Z.manual ? 10 : vo.touch ? 2.5 : 3.5), ju.cull(hu)),
-    hu.updateMatrixWorld(),
+  const tp1 = performance.now();
+  if (!a) {
+    // 记一下这一帧花在地块流式构建上的时间：掉帧时它就是头号嫌疑人。
+    let c0 = performance.now();
+    ju.retarget(t, n), ju.work(Z.loading ? 24 : Z.manual ? 10 : vo.touch ? 2.5 : 3.5), ju.cull(hu);
+    chunkMs = performance.now() - c0;
+  }
+  const tp2 = performance.now();
+  hu.updateMatrixWorld(),
     gu.update(hu);
   let o = Z.state === `title` && Z.titleMix >= 0.999 && !Z.loading;
   Z.blind || vu.render(a || mu, hu, Z.time, o);
+  // 三段耗时：模拟/世界更新、地块流式构建、绘制提交。掉帧时按段就能定位。
+  const tp3 = performance.now();
+  frameParts = [+(tp1 - tp0).toFixed(1), +(tp2 - tp1).toFixed(1), +(tp3 - tp2).toFixed(1)];
 }
 
 var df = performance.now();
 var uiT = 0;
+
+// ---------------------------------------------------------------- 卡顿取证
+// exe 版跑在 WebView2 里，用户手上没有 DevTools。所以每次掉帧都把现场记一条，
+// 每 4 秒 POST 到 /api/diag，服务端按行写进 data/diag-<port>.jsonl——
+// 事后直接看文件就知道"哪一秒、掉多久、当时地块构建多少毫秒、堆多大、几个人在场"。
+var chunkMs = 0;
+var jsMs = 0;
+var frameParts = null;
+var diagBuf = [];
+var diagFlushAt = 0;
+var diagCount = 0;
+var diagBoot = false;
+
+function diagFlush(force) {
+  if (!diagBuf.length) return;
+  var now = performance.now() / 1e3;
+  if (!force && now < diagFlushAt) return;
+  diagFlushAt = now + 4;
+  var events = diagBuf.splice(0, diagBuf.length);
+  var body = JSON.stringify({ events: events });
+  try {
+    if (force && navigator.sendBeacon) {
+      navigator.sendBeacon(`/api/diag`, new Blob([body], { type: `application/json` }));
+      return;
+    }
+    fetch(`/api/diag`, {
+      method: `POST`,
+      headers: { "content-type": `application/json` },
+      body: body,
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
+
+function diagPush(ev) {
+  if (diagBuf.length > 300) diagBuf.shift();
+  ev.at = Date.now();
+  diagBuf.push(ev);
+}
+
+/** 掉帧现场：单位都是"人话"，看日志不用再换算。 */
+function noteStall(dt) {
+  diagCount++;
+  var heap = 0;
+  try {
+    if (performance.memory) heap = Math.round(performance.memory.usedJSHeapSize / 1048576);
+  } catch {}
+  var m = fu.info.memory;
+  diagPush({
+    k: `stall`,
+    ms: +(dt * 1e3).toFixed(1),
+    st: Z.state,
+    gx: +X.gx.toFixed(1),
+    gz: +X.gz.toFixed(1),
+    ch: +chunkMs.toFixed(1),
+    sp: ju.lastSplit || null,
+    js: jsMs,
+    fp: frameParts,
+    pend: ju.pending,
+    geo: m.geometries,
+    tex: m.textures,
+    prog: fu.info.programs ? fu.info.programs.length : 0,
+    calls: fu.info.render.calls,
+    heap: heap,
+    peers: Pu.others ? Pu.others.size : 0,
+    patches: Pu.debug ? Pu.debug.patches : 0,
+    q: +Z.quality.toFixed(2),
+    hid: document.hidden ? 1 : 0,
+  });
+  diagFlush(false);
+}
+
+window.addEventListener(`pagehide`, () => diagFlush(true));
+
 // 帧率读数：滚动 0.5 秒统计一次。只在设置里勾了「显示帧率」时才写 DOM，
 // 但统计一直在跑——出问题时打开开关就能立刻看到，不用先重载一局。
 var fpsFrames = 0;
@@ -2134,6 +2227,23 @@ function pf(e) {
       fpsElapsed = 0;
       fpsWorst = 0;
     }
+    // 一帧超过 45 ms 记一次现场（约 22 fps 以下）。设置面板暂停世界时不算，
+    // 那时掉帧是用户自己按的。t > 1 是切出去/最小化，单独记成 suspend。
+    if (t > 0.045 && t <= 1 && !Z.manual && Z.state === `ride`) noteStall(t);
+  }
+  if (!diagBoot && Z.state === `ride`) {
+    diagBoot = true;
+    diagPush({
+      k: `boot`,
+      q: +Z.quality.toFixed(2),
+      w: Z.view.W,
+      h: Z.view.H,
+      dpr: +(window.devicePixelRatio || 1).toFixed(2),
+      cores: navigator.hardwareConcurrency || 0,
+      mem: navigator.deviceMemory || 0,
+      ua: navigator.userAgent.slice(0, 120),
+    });
+    diagFlush(false);
   }
   if (t <= 0 || Z.manual) return;
   // 设置面板打开时世界暂停（uf 收到 0），但色板这类界面数据还得刷新：
@@ -2144,6 +2254,9 @@ function pf(e) {
     if (isSettingsOpen()) refreshColorPanel();
   }
   uf(isSettingsOpen() || !Y(`profiles`)?.classList.contains(`hidden`) ? 0 : Math.min(t, 0.05));
+  // 这一帧我们自己的 JS 花了多久（模拟 + 场景更新 + 提交绘制）。
+  // 掉帧时它能把"是我们的代码慢，还是浏览器/GPU 那边慢"一刀切开。
+  jsMs = +(performance.now() - e).toFixed(1);
 }
 
 if (cu.has(`cam`)) {

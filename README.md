@@ -171,6 +171,40 @@ node scripts/probe-timers.mjs         # Windows 定时器粒度实测（30 Hz �
 i18n 覆盖检查会扫 `src/`、`shared/`、`index.html` 里所有 `tr()` 与写进 DOM 的字面量，
 用最小 DOM 桩把三种语言都问一遍，退出码非 0 就说明有漏翻。
 
+## 端口不再写死
+
+服务默认从 8070 起往后扫 12 个，全被占就交给系统分配；**真实端口**写在两处：
+
+- 日志里一行 `NIGHTRIDER_PORT=<端口>`（GUI 直接读 stdout）；
+- `%LOCALAPPDATA%\StarryNightrider\port.txt`（脚本、第二个窗口、`--no-server` 的客机都靠它对端口）。
+
+所以 8070 被别的应用占了也不会再出现"服务在 8071、窗口连 8070"的错位：
+`test-2-windows.bat` / `test-4-windows.bat` 会先问 port.txt，没有才起服务，起完再回读。
+想强制某个端口：`set NR_PORT=8070` 后再跑脚本，或 `Nightrider.exe --serve --port 8070`。
+
+## 卡顿怎么查
+
+exe 跑在 WebView2 里，玩家手上没有 DevTools——所以卡顿现场由客户端自己落盘：
+
+- 客户端每帧盯着计时，**超过 45 ms 记一条现场**（状态、坐标、地块构建耗时、近景/远景切片、
+  我们自己的 JS 耗时、模拟/构建/绘制三段耗时、几何与纹理数、堆大小、同房人数），
+  每 4 秒 POST 到 `/api/diag`；
+- 服务端按行写 `data/diag-<端口>.jsonl`（超 4 MB 滚动成 `.1`），`GET /api/diag?limit=200` 读尾部。
+
+```bash
+# 让真实 exe 开一个可调试端口，然后采一段骑行帧时间 + 读回 diag
+StarryNightrider.exe --port 8200 --debug-port 9221
+node scripts/diag-ride.mjs 9221 8200 60   # 帧率/p50/p95/max + 最慢的掉帧现场
+node scripts/diag-loaf.mjs 9221 8200 40   # Long Animation Frame：脚本/布局/谁在占主线程
+```
+
+已经靠这套手段定位并修掉的两个真凶（都在 `src/`）：
+
+- `gl.getError()` 每 1.5 秒无条件调一次：它是同步的，会逼渲染进程等 GPU 跑完队列，
+  实测每次钉住主线程 45~52 ms——就是"一卡一卡的"。现在只在画面真的停住时才去问错误码。
+- 近景合并（把一格房子并成一个 mesh）曾经在任何预算里硬挤，单片 20~80 ms；
+  现在切成"房 → 墙 → 合并"三段落，合并单独占一帧的头一段，且中途打断不会重复建网格。
+
 ## 已知限制
 
 - 房间状态在内存里，服务端重启后房间就没了（玩家档案和排行榜是落盘的）。
