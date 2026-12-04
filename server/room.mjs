@@ -205,11 +205,16 @@ export class NightRoom extends Room {
     // 出生点固定是世界出生点，**不再跟着先到的人走**。
     // 以前后进来的人会被放到「第一个玩家侧后方 1.5 m」，房主已经骑出去 300 米时，
     // 新人一进门就被丢在 300 米外的野地里——这不是玩家要的自由行动。
-    // 现在只按自己的颜色槽位在世界出生点周围散开 1.4 m，谁也不会和别人重叠。
+    //
+    // 进场动画是"从小丘上骑车冲下去"：所有人必须站在丘顶那条下坡路的中线上，
+    // 朝着坡下，只是左右/前后错开一点，不能有人被摆到路边的草里、也不能有人
+    // 面朝上坡。槽位 0 正好压在路中线（房主第一眼看到的就是这条下坡路）。
     const base = getSpawn();
-    const ring = (slot / Math.max(1, SLOT_COUNT)) * Math.PI * 2;
-    let sx = base.gx + Math.cos(ring) * 1.4;
-    let sz = base.gz + Math.sin(ring) * 1.4;
+    // 0 号先占路中线，之后左右各一格；一排三个，下一排往坡上退一点。
+    const col = [0, -1, 1][slot % 3];
+    const row = Math.floor(slot / 3);
+    let sx = base.gx + col * 0.62;
+    let sz = base.gz + row * 1.15;
     let sh = base.heading;
     player.x = sx;
     player.z = sz;

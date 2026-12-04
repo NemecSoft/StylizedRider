@@ -852,9 +852,12 @@ var nd = 0.15,
   rd = 8.2,
   id = 3,
   ad = 45;
+// 一次进场只许走一遍：等服务器回执的那 1.x 秒里，玩家再点一次按钮不会开第二局。
+var starting = !1;
 
 function od(opts = {}) {
-  if (Z.state !== `title` || Z.loading) return;
+  if (Z.state !== `title` || Z.loading || starting) return;
+  starting = !0;
   const slot = Number.isInteger(opts.slot) && SLOTS[opts.slot] ? opts.slot : chosenSlot;
   chosenSlot = slot;
   const hue = SLOTS[slot].hue;
@@ -865,7 +868,6 @@ function od(opts = {}) {
     updateProfile({ name: wantName });
     Pu.setName?.(wantName);
   }
-  (Z.state = `dive`), (Z.diveT = 0), (Z.joined = !1);
   let e = Y(`gallery`);
   e.classList.add(`leaving`),
     clearTimeout(ld),
@@ -880,28 +882,59 @@ function od(opts = {}) {
     (profTrackT = 0),
     startProfileRide(),
     setMusicMode(`ride`),
-    Hu.snap(X),
-    // Reset the rider before connecting: the server uses the spawn we send, and a
-    // title-screen origin (0,0) can put the room host under the map.
-    Pu.start({
-      mode: opts.mode || `solo`,
-      endpoint: opts.endpoint || null,
-      roomId: opts.roomId || null,
-      code: opts.code || null,
-      slot,
-      hue,
-      tone: SLOTS[slot]?.tone ?? 0,
-    }),
-    // start 会重置连接状态，名字要在它之后设，确保这一次进房用的就是新名字。
-    wantName && Pu.setName?.(wantName),
+    Hu.snap(X);
+  // Reset the rider before connecting: the server uses the spawn we send, and a
+  // title-screen origin (0,0) can put the room host under the map.
+  const entry = Pu.start({
+    mode: opts.mode || `solo`,
+    endpoint: opts.endpoint || null,
+    roomId: opts.roomId || null,
+    code: opts.code || null,
+    slot,
+    hue,
+    tone: SLOTS[slot]?.tone ?? 0,
+  });
+  // start 会重置连接状态，名字要在它之后设，确保这一次进房用的就是新名字。
+  wantName && Pu.setName?.(wantName);
+  yd();
+  // 车什么时候"出现在画面里"，由服务器回执决定：
+  // 颜色、槽位、出生点全部以它为准，落地那一刻就已经是最终的样子，
+  // 不再出现"先按本地猜的站上去，收到状态包再跳一下、换个色"。
+  let began = !1;
+  const tEntry = performance.now();
+  const begin = (tip) => {
+    if (began) return;
+    began = !0;
+    starting = !1;
+    // 进场计时：服务端回执用了多久、是回执还是超时兜底。调试面板/取证能直接看到。
+    try {
+      Pu.debug.entry = { ms: Math.round(performance.now() - tEntry), ok: !!tip?.ok, why: tip?.reason || "join" };
+    } catch {}
+    if (tip?.ok) {
+      X.placeAt(tip.x, tip.z, tip.heading),
+        (Q.hue = tip.hue),
+        (Q.slot = tip.slot),
+        (Q.tone = tip.tone),
+        (chosenSlot = tip.slot),
+        setHue(tip.hue),
+        syncColorPicker(tip.slot);
+      try {
+        Mu.setColors(riderColors(tip.id || Fu, tip.hue, tip.tone));
+      } catch {}
+      Hu.snap(X);
+    }
+    (Z.state = `dive`), (Z.diveT = 0), (Z.joined = !1);
     Uu.clear(),
-    Gu.start(),
-    Gd.start(),
-    Yl(`ride_start`, { device: vo.small ? `phone` : vo.touch ? `tablet` : `desktop` }),
-    yd(),
-    Wu.reset(),
-    Wu.start({ gx: X.gx, gz: Dd, heading: X.heading }),
-    (Y(`guide-label`).textContent = Wu.target.name);
+      Gu.start(),
+      Gd.start(),
+      Yl(`ride_start`, { device: vo.small ? `phone` : vo.touch ? `tablet` : `desktop` }),
+      Wu.reset(),
+      Wu.start({ gx: X.gx, gz: Dd, heading: X.heading }),
+      (Y(`guide-label`).textContent = Wu.target.name);
+  };
+  entry?.then ? entry.then(begin) : begin(null);
+  // 服务器 1.8 秒还没答话就别让人干等，照本地出生点进场（离线单人也走这条）。
+  setTimeout(() => begin(null), 1800);
 }
 
 var sd = 2.1,

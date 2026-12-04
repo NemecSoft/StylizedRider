@@ -104,6 +104,32 @@ var vs = 8.2,
         (this.fz = -1),
         this.syncWorld();
     }
+    /**
+     * 直接站到服务器给的出生点上（进场用）。
+     * 不做插值、不做落地动画：玩家从"出现"的第一帧起就在正确的位置和朝向，
+     * 而不是先出现在本地猜的坐标上、等第一个状态包再跳过去。
+     */
+    placeAt(e, t, n) {
+      (this.gx = Number(e) || 0),
+        (this.gz = Number(t) || 0),
+        (this.heading = Number(n) || 0),
+        (this.y = this.groundAt(this.gx, this.gz)),
+        (this.vy = 0),
+        (this.speed = 0),
+        (this.steer = 0),
+        (this.lean = 0),
+        (this.pitch = 0),
+        (this.grounded = !0),
+        (this.airTime = 0),
+        (this.landed = 0),
+        (this.bail = 0),
+        (this.bump = 0),
+        (this.squash = 0),
+        (this.wheel = 0),
+        (this.crank = 0),
+        (this.park = null),
+        this.syncWorld();
+    }
     takeOff(e) {
       (this.vy = Math.max(this.vy, e)), (this.grounded = !1), (this.lifting = !0);
     }

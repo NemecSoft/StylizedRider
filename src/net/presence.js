@@ -142,6 +142,46 @@ function nl({
     try { disconnectCb?.(code, reason); } catch {}
   };
   let join = { mode: "auto", endpoint: null, roomId: null, code: null, hue: null, slot: null };
+  // 进场握手：服务器确认"你是谁、什么颜色、站哪"之后才 resolve。
+  // 客户端拿它来决定车什么时候出现在画面里——先问清楚再出现，就不会出现
+  // "先按本地猜的配色/坐标出现，收到第一个状态包再跳一下、换个颜色"。
+  let readySettle = [];
+  let readyDone = null;
+  function armEntry() {
+    // 已经有结论就直接给：同一次进场可能被两处代码同时等（大厅启动 + 入场动画）
+    if (readyDone) return Promise.resolve(readyDone);
+    if (_.on && _.me) {
+      readyDone = entryOf(_.me);
+      return Promise.resolve(readyDone);
+    }
+    return new Promise((resolve) => {
+      readySettle.push(resolve);
+      trace("in", "entry:arm", { n: readySettle.length });
+      // 服务器不在/连不上时不能把玩家卡在门口：到点就放行，走本地兜底。
+      setTimeout(() => settleEntry({ ok: false, reason: "timeout" }), 8000);
+    });
+  }
+  function entryOf(rec) {
+    const p = room?.state?.players?.get?.(rec.id);
+    return {
+      ok: true,
+      id: rec.id,
+      hue: rec.hue,
+      tone: rec.tone,
+      slot: rec.slot,
+      x: Number(p?.x) || 0,
+      z: Number(p?.z) || 0,
+      y: Number(p?.y) || 0,
+      heading: Number(p?.heading) || 0,
+    };
+  }
+  function settleEntry(v) {
+    trace("in", "entry:settle", { ok: !!v?.ok, n: readySettle.length, why: v?.reason || "" });
+    if (!readyDone) readyDone = v;
+    const list = readySettle;
+    readySettle = [];
+    for (const fn of list) fn(readyDone);
+  }
   let roomSig = "";
   const dirty = new Set();
   let pendingSay = null;
@@ -312,6 +352,7 @@ function nl({
     if (!joinEnabled || connecting || room) return;
     connecting = true;
     _.debug.endpoint = endpoint(join.endpoint || i);
+    trace("in", "connect", { mode: join.mode, at: _.debug.endpoint });
     const spawn = O ? [O.gx, O.gz, O.y, O.heading, Number(l().world) || 0] : [0, 0, 0, 0, 0];
     const name = String(myName || "rider").slice(0, 16);
     const r = new Client(_.debug.endpoint);
@@ -433,17 +474,37 @@ function nl({
         const $$ = $(room.state).players;
         const orbMap = $(room.state).orbs;
         orbMap?.onAdd((owner, key) => orbCb?.(key, owner === room.sessionId, "state"), true);
-        $$.onAdd((p, id) => {
-          if (id === room.sessionId) {
-            _.me = { id, hue: p.hue, tone: p.tone, slot: p.slot };
-            _.joinSnap = true; // 第一次拿到服务端出生点，先硬对齐一次，别把“并排出生”拉回原点
-            me?.(_.me);
-            // 换色后服务器会把 slot/hue/tone 一起改掉，监听一次就够
+
+        // "我是谁、什么颜色、站哪"——服务器在第一个完整状态里就给了。
+        // 这里主动去读，不依赖 schema 的 onAdd 回调：那玩意只在订阅之后"新增"时可靠，
+        // 而我们自己这条记录在订阅之前就已经在 state 里了（这正是玩家要先被改色、被挪一下的根源）。
+        let meBound = false;
+        const bindMe = () => {
+          if (meBound) return false;
+          const p = room.state?.players?.get?.(room.sessionId);
+          if (!p) return false;
+          meBound = true;
+          const id = room.sessionId;
+          _.me = { id, hue: p.hue, tone: p.tone, slot: p.slot };
+          _.joinSnap = true;
+          me?.(_.me);
+          settleEntry(entryOf(_.me));
+          // 换色后服务器会把 slot/hue/tone 一起改掉，监听一次就够
+          try {
             $(p).listen("slot", () => {
               _.me = { id, hue: p.hue, tone: p.tone, slot: p.slot };
               me?.(_.me);
             });
-            buildBoard();
+          } catch {}
+          buildBoard();
+          return true;
+        };
+        bindMe();
+        room.onStateChange(bindMe);
+
+        $$.onAdd((p, id) => {
+          if (id === room.sessionId) {
+            bindMe();
             return;
           }
           const rec = {
@@ -476,6 +537,8 @@ function nl({
         nextTry = performance.now() / 1e3 + backoff;
         backoff = Math.min(30, backoff * 2);
         trace("in", "connect-error", { message: String(err?.message || err) });
+        // 连不上就别让"等服务器说话"一直挂着：放行，走本地兜底。
+        settleEntry({ ok: false, reason: "error" });
       });
   }
 
@@ -1054,6 +1117,10 @@ function nl({
   };
 
   _.start = (opts = {}) => {
+    // 新的进场：把上一局的结论清掉，重新等服务器回执
+    readyDone = null;
+    readySettle = [];
+    const entry = armEntry();
     join = {
       mode: opts.mode || "solo",
       endpoint: opts.endpoint || null,
@@ -1077,7 +1144,12 @@ function nl({
       try { old.leave(); } catch {}
     }
     _.on = false;
-    _.debug.connected = false;
+
+    // 立刻连，不等 update() 第一次带 active 进来：
+    // 车要等服务器说"你是什么颜色、站哪"才出现，而入场动画（dive）阶段
+    // 之前是不会驱动 update() 的，等下去只会等到超时兜底。
+    connect();
+    return entry;
   };
 
   _.close = () => {
