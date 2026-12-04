@@ -127,6 +127,30 @@ scripts/     构建、检查、冒烟测试
 docs/        工程化自检、截图、协议笔记
 ```
 
+## 给 AI 助手用的技能包
+
+仓库里带着两个目录，是给写代码的 AI 助手看的「操作手册」，跟着项目一起走，换电脑 clone 下来就能用：
+
+```
+.agents/skills/colyseus/   给豆包 / Codex 这类读 .agents 的助手
+.claude/skills/colyseus/   给 Claude Code 读 .claude 的那一套（内容相同）
+```
+
+里面是 Colyseus 0.18 的房间、Schema 状态同步、重连、预测的用法与坑（0.17 与 0.18 的 API 差别很大，
+模型的记忆基本都是旧的，所以把它落在仓库里而不是留在某一台电脑上）。`docs/colyseus/` 是同一份文档的
+可读副本，`docs/colyseus/AUDIT.md` 是本项目联机层的对照结论。
+
+新电脑上第一次跑：
+
+```bash
+git clone <repo> && cd StylizedRider
+npm install          # 依赖不进仓库
+npm start
+```
+
+技能的发现路径：项目根目录的 `.agents/skills/` 会被直接识别；如果用的助手只看用户目录，
+把 `.agents/skills/colyseus` 拷到 `~/.agents/skills/`（Windows 是 `%USERPROFILE%\.agents\skills\`）即可。
+
 ## 测试
 
 ```bash
