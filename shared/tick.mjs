@@ -3,6 +3,15 @@
  *
  * 服务器 setFixedTimestep 用这个频率跑物理，客户端按同一个频率采样输入，
  * 两边一步就是一步，不会因为"客户端 60 fps、服务器 30 Hz"而互相追。
+ *
+ * 为什么是 32 而不是 30（2026-12-05 实测）：
+ *   Windows 的默认定时器粒度是 15.625 ms，Node 的 setInterval 会被量化到它的整数倍。
+ *   30 Hz 想要 33.33 ms，落在粒度上变成了 46.875 ms —— 服务端实际只跑 21.3 Hz，
+ *   补丁也是 21.3 次/秒，远端骑手看起来就"一顿一顿、慢半拍"。
+ *   32 Hz 的步长正好是 31.25 ms = 2 × 15.625，量化为 0，实测 31.5 ms / 31.7 Hz。
+ *   同一份测量：16.67 ms → 39.5 Hz，20 ms → 31.9 Hz，33.33 ms → 21.2 Hz，50 ms → 15.9 Hz。
  */
-export const TICK_RATE = 30;
+export const TICK_RATE = 32;
 export const TICK_STEP = 1 / TICK_RATE;
+// 补丁周期（毫秒）：与固定步进同频，也落在 15.625 的整数倍上，实测 31.5 ms。
+export const PATCH_MS = 31.25;

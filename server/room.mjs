@@ -24,7 +24,7 @@
  */
 import { Room } from "@colyseus/core";
 import { NightState, Player } from "./schema.mjs";
-import { BikeInput, TICK_RATE, commandOf, applyModes } from "../shared/bikeInput.mjs";
+import { BikeInput, TICK_RATE, PATCH_MS, commandOf, applyModes } from "../shared/bikeInput.mjs";
 import { SLOTS, SLOT_COUNT, slotOf, slotFor } from "../shared/riderPalette.mjs";
 import { CROP_SUN, addCrop, cropOfKey, easeTod, newCycle, stageOf, countOf } from "../shared/cycle.mjs";
 import { makeBike, getSpawn, hasBike, cellOf } from "./bikeHost.mjs";
@@ -96,8 +96,9 @@ export class NightRoom extends Room {
   constructor() {
     super();
     this.maxClients = MAX_CLIENTS;
-    // patchRate 单位是毫秒：33 ms ≈ 30 Hz，跟固定步进对齐，远端插值不会一顿一顿。
-    this.patchRate = 33;
+    // patchRate 单位是毫秒。31.25 = 2 × 15.625（Windows 定时器粒度），
+    // 会被量化成"刚好"而不会像 33.33 那样掉到 46.875 —— 那样只有 21 Hz。
+    this.patchRate = PATCH_MS;
     this.maxMessagesPerSecond = 120;
     this.lastHit = new Map();
     // 每个玩家一份服务端自行车：位置的真身在这里，schema 只是它的投影。

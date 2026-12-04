@@ -12,7 +12,7 @@
  */
 import { schema, t } from "@colyseus/schema";
 
-export { TICK_RATE, TICK_STEP } from "./tick.mjs";
+export { TICK_RATE, TICK_STEP, PATCH_MS } from "./tick.mjs";
 
 export const BikeInput = schema({
   seq: t.uint32().default(0),
