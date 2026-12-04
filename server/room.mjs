@@ -201,24 +201,15 @@ export class NightRoom extends Room {
     player.name = cleanName(options?.name) || "rider";
     applySlot(player, slot);
 
-    // 出生点也由服务器决定：第一个人站世界出生点，后面的人并排落在先到者侧后方。
-    // 客户端拿到这条 schema 后直接对齐，不再"自己猜一个位置再上报"。
-    const mates = [...this.state.players.values()];
+    // 出生点固定是世界出生点，**不再跟着先到的人走**。
+    // 以前后进来的人会被放到「第一个玩家侧后方 1.5 m」，房主已经骑出去 300 米时，
+    // 新人一进门就被丢在 300 米外的野地里——这不是玩家要的自由行动。
+    // 现在只按自己的颜色槽位在世界出生点周围散开 1.4 m，谁也不会和别人重叠。
     const base = getSpawn();
-    let sx = base.gx;
-    let sz = base.gz;
+    const ring = (slot / Math.max(1, SLOT_COUNT)) * Math.PI * 2;
+    let sx = base.gx + Math.cos(ring) * 1.4;
+    let sz = base.gz + Math.sin(ring) * 1.4;
     let sh = base.heading;
-    if (mates.length) {
-      const lead = mates[0];
-      const leadBike = this.bikes.get([...this.state.players.keys()][0]);
-      const lx = leadBike ? leadBike.gx : lead.x;
-      const lz = leadBike ? leadBike.gz : lead.z;
-      const lh = leadBike ? leadBike.heading : lead.heading;
-      const side = (mates.length % 2 ? 1 : -1) * 1.5;
-      sx = lx + Math.cos(lh + Math.PI / 2) * side;
-      sz = lz + Math.sin(lh + Math.PI / 2) * side;
-      sh = lh;
-    }
     player.x = sx;
     player.z = sz;
     player.heading = sh;
