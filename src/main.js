@@ -676,6 +676,9 @@ Eu.position.copy(Yu.pos), (Eu.rotation.order = `YXZ`), Eu.rotation.set(Yu.pitch,
 var Xu = new Vector3(0, Math.sin(V.pitch), -Math.cos(V.pitch)),
   Zu = { gx: Ne.church.gx, gz: Ne.church.gz - 60 };
 
+// 主界面当前是"左文右画"还是"画上铭牌下"——铭牌缩放逻辑要看这个。
+var galleryWide = !1;
+
 function Qu() {
   let e = window.innerWidth,
     t = window.innerHeight;
@@ -686,19 +689,34 @@ function Qu() {
   fu.setPixelRatio(r), fu.setSize(e, t, !1), vu.setSize(e * r, t * r);
   let pl = Y(`plaque`),
     nat = pl ? pl.offsetHeight : 0,
-    i = clamp(t * 0.2, 128, 190);
-  // 主界面也要缩放：矮窗口下把画框下面留给铭牌的位置放宽（画框相应矮一点），
-  // 这样标题、档案、色板、四个开局按钮和两个链接都能完整露出来，而不是被裁掉。
-  i = Math.max(i, Math.min(nat * 0.88, t * 0.62));
-  let a = Math.min(t * 0.95 - i, t * 0.78, t * 0.44),
+    // 主界面两条路：宽窗是"左文右画"（菜单贴左下），窄窗仍是"画在上、铭牌在下"
+    wide = (galleryWide = e / t >= 1.12 && e >= 860),
+    s = 0,
+    o = 0,
+    a = 0,
+    u = 0,
+    d = 0;
+  if (wide) {
+    a = Math.min(t * 0.84, t - 90);
     o = a * V.aspect;
-  o > e * 0.86 && ((o = e * 0.86), (a = o / V.aspect));
-  let s = clamp(o * 0.034, 10, 34);
-  (a -= 2 * s), (o = a * V.aspect);
-  let c = a + 2 * s + i,
-    l = Math.max(t * 0.03, (t - c) / 2),
-    u = e / 2,
+    o > e * 0.56 && ((o = e * 0.56), (a = o / V.aspect));
+    s = clamp(o * 0.03, 8, 26);
+    // 画挂在右侧，左边这一列留给标题、档案卡和左下菜单
+    u = Math.min(e * 0.635, e - o / 2 - s - 14);
+    d = t * 0.5;
+  } else {
+    let i = clamp(t * 0.2, 128, 190);
+    i = Math.max(i, Math.min(nat * 0.88, t * 0.62));
+    a = Math.min(t * 0.95 - i, t * 0.78, t * 0.44);
+    o = a * V.aspect;
+    o > e * 0.86 && ((o = e * 0.86), (a = o / V.aspect));
+    s = clamp(o * 0.034, 10, 34);
+    (a -= 2 * s), (o = a * V.aspect);
+    let c = a + 2 * s + i,
+      l = Math.max(t * 0.03, (t - c) / 2);
+    u = e / 2;
     d = l + s + a / 2;
+  }
   (Z.view.hole = { cx: u, cy: d, w: o, h: a, b: s }),
     vu.composite.uniforms.uHole.value.set(
       (u - o / 2) / e,
@@ -723,9 +741,42 @@ function Qu() {
     (_.style.transformOrigin = `${f(u)} ${f(d)}`);
   let y = p.l + p.w,
     b = p.t + p.h;
-  (_.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${f(p.l)} ${f(p.t)}, ${f(p.l)} ${f(b)}, ${f(y)} ${f(b)}, ${f(y)} ${f(p.t)}, ${f(p.l)} ${f(p.t)})`),
-    (v.style.top = f(b + clamp(t * 0.026, 12, 28))),
+  (_.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${f(p.l)} ${f(p.t)}, ${f(p.l)} ${f(b)}, ${f(y)} ${f(b)}, ${f(y)} ${f(p.t)}, ${f(p.l)} ${f(p.t)})`);
+  if (wide) {
+    // 宽窗：标题与档案卡在左上，左对齐，菜单另外贴在左下角
+    (v.style.left = `${Math.round(e * 0.055)}px`),
+      (v.style.top = `${Math.round(t * 0.105)}px`),
+      (v.style.width = `${Math.round(Math.min(e * 0.30, 430))}px`),
+      (v.style.textAlign = `left`),
+      (v.style.transformOrigin = `0 0`);
+    const room = t * 0.98 - parseFloat(v.style.top) - 12,
+      k = nat > 0 ? Math.max(0.62, Math.min(1, room / nat)) : 1;
+    v.style.transform = k < 0.999 ? `scale(${k.toFixed(3)})` : `none`;
+  } else {
+    (v.style.left = `50%`),
+      (v.style.width = ``),
+      (v.style.textAlign = `center`),
+      (v.style.top = f(b + clamp(t * 0.026, 12, 28)));
     fitPlaque(v, t);
+  }
+  fitDock(t, wide);
+}
+
+/**
+ * 左下角菜单跟着窗口高度缩放：矮窗口把整列等比缩小，别让「退出」掉到屏幕外。
+ * 缩放锚在左下角，用 transform 不动布局。
+ */
+function fitDock(viewH, wide) {
+  const el = Y(`menu-dock`);
+  if (!el) return;
+  el.style.transformOrigin = `left bottom`;
+  if (!wide) {
+    el.style.transform = `scale(0.92)`;
+    return;
+  }
+  const nat = el.offsetHeight || 1;
+  const k = Math.max(0.6, Math.min(1, (viewH * 0.56) / nat));
+  el.style.transform = k < 0.999 ? `scale(${k.toFixed(3)})` : `none`;
 }
 
 /**
@@ -735,6 +786,9 @@ function Qu() {
  */
 function fitPlaque(el, viewH) {
   if (!el) return;
+  // 宽窗是「左文右画」，铭牌不居中、也不做 -50% 位移；ResizeObserver 会反复调这里，
+  // 不挡住的话它会把我排好的 left 又拉回去。
+  if (galleryWide) { el.style.transform = `none`; return; }
   const top = parseFloat(el.style.top) || 0;
   const avail = viewH - top - 14;
   const nat = el.offsetHeight;
@@ -2273,17 +2327,127 @@ var fpsFrames = 0;
 var fpsElapsed = 0;
 var fpsWorst = 0;
 
+/**
+ * 掉帧排查面板（F3 开关）。
+ *
+ * 帧率角标只回答"现在多少 fps"；真正难查的是"突然卡一下、过一会儿又好了"。
+ * 所以这里按帧留 180 个样本画出条形图，再把每次长帧的现场记下来
+ * （这一帧的 JS 耗时、区块构建、网络补丁数、堆大小），
+ * 一眼能看出卡的是哪几帧、是渲染慢还是我们自己的代码慢。
+ */
+var perf = {
+  on: !1,
+  ring: new Float32Array(180),
+  head: 0,
+  hitches: [],
+  lt: 0,
+  ltMs: 0,
+  p95: 0,
+  lastDraw: 0,
+};
+
+function perfPush(ms) {
+  perf.ring[perf.head] = ms;
+  perf.head = (perf.head + 1) % perf.ring.length;
+}
+
+function perfHitch(sec) {
+  perf.hitches.push({
+    at: Date.now(),
+    ms: +(sec * 1000).toFixed(1),
+    js: jsMs,
+    ch: +chunkMs.toFixed(1),
+    st: Z.state,
+    patches: Pu.debug ? Pu.debug.patches : 0,
+  });
+  if (perf.hitches.length > 12) perf.hitches.shift();
+}
+
+/** 排序取 p95：180 个样本，0.5 秒算一次不心疼。 */
+function perfP95() {
+  const a = [];
+  for (let i = 0; i < perf.ring.length; i++) if (perf.ring[i] > 0) a.push(perf.ring[i]);
+  if (!a.length) return 0;
+  a.sort((x, y) => x - y);
+  return a[Math.min(a.length - 1, Math.floor(a.length * 0.95))];
+}
+
+function perfDraw() {
+  const cv = Y(`perf-graph`);
+  const tx = Y(`perf-text`);
+  if (!cv || !tx) return;
+  const g = cv.getContext(`2d`);
+  const W = cv.width,
+    H = cv.height,
+    n = perf.ring.length,
+    bw = W / n;
+  g.clearRect(0, 0, W, H);
+  // 16.7ms / 33ms 两条参考线
+  g.strokeStyle = `#7fd18f55`;
+  g.beginPath();
+  g.moveTo(0, H - (16.7 / 50) * H);
+  g.lineTo(W, H - (16.7 / 50) * H);
+  g.stroke();
+  g.strokeStyle = `#ffb04a66`;
+  g.beginPath();
+  g.moveTo(0, H - (33 / 50) * H);
+  g.lineTo(W, H - (33 / 50) * H);
+  g.stroke();
+  for (let i = 0; i < n; i++) {
+    const v = perf.ring[(perf.head + i) % n];
+    if (v <= 0) continue;
+    const hh = Math.max(1, Math.min(H, (v / 50) * H));
+    g.fillStyle = v >= 33 ? `#ff7a5c` : v >= 20 ? `#ffd166` : `#8fd6a5`;
+    g.fillRect(i * bw, H - hh, Math.max(1, bw - 0.6), hh);
+  }
+  const fps = perf.p95 > 0 ? 1000 / perf.p95 : 0;
+  const hs = perf.hitches.slice(-3).map((h) => `${h.ms.toFixed(0)}ms(j${Math.round(h.js || 0)}/c${Math.round(h.ch || 0)})`).join(` `);
+  tx.textContent =
+    `p95 ${perf.p95.toFixed(1)}ms · ${fps.toFixed(0)}fps 上限\n` +
+    `长任务 ${perf.lt} 次 ${Math.round(perf.ltMs)}ms · 补丁 ${Pu.debug ? Pu.debug.patches : 0}\n` +
+    `最近长帧 ${hs || `—`}`;
+}
+
+function perfToggle(force) {
+  perf.on = typeof force === `boolean` ? force : !perf.on;
+  document.body.classList.toggle(`show-perf`, perf.on);
+  if (perf.on) perfDraw();
+  return perf.on;
+}
+window.addEventListener(`keydown`, (e) => {
+  if (e.key === `F3`) {
+    e.preventDefault();
+    perfToggle();
+  }
+});
+try {
+  // 长任务（>50ms 的主线程阻塞）：和掉帧日志一起发回服务端，事后能对上号。
+  new PerformanceObserver((list) => {
+    for (const en of list.getEntries()) {
+      perf.lt++;
+      perf.ltMs += en.duration;
+      diagPush({ k: `longtask`, ms: +en.duration.toFixed(1), name: en.name || `` });
+    }
+  }).observe({ entryTypes: [`longtask`] });
+} catch {}
+
 function paintFps() {
   const el = Y(`fps`);
   if (!el || !document.body.classList.contains(`show-fps`)) return;
   const fps = fpsElapsed > 0 ? fpsFrames / fpsElapsed : 0;
   const ms = fps > 0 ? 1000 / fps : 0;
-  const peak = fpsWorst > 0 ? ` · ${(fpsWorst * 1000).toFixed(0)}ms` : ``;
+  const peak = fpsWorst > 0 ? ` · peak ${(fpsWorst * 1000).toFixed(0)}ms` : ``;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.round(Z.view.W * dpr * Z.quality);
   const h = Math.round(Z.view.H * dpr * Z.quality);
+  // 长帧次数 + p95 一起报：平均 fps 好看但"一卡一卡"的时候，只有这两个数露馅。
+  const recent = performance.now();
+  const hit = perf.hitches.filter((x) => recent - x.at < 30000).length;
   // 纯数字读数，不掺任何要翻译的词：一个角标不该为了文案去改四份语言表。
-  el.textContent = `${fps.toFixed(0)}fps ${ms.toFixed(1)}ms${peak}\n${w}×${h} ×${Z.quality.toFixed(2)}`;
+  el.textContent =
+    `${fps.toFixed(0)}fps ${ms.toFixed(1)}ms${peak}\n` +
+    `p95 ${perf.p95.toFixed(1)}ms · hitch ${hit}/30s · F3\n` +
+    `${w}×${h} ×${Z.quality.toFixed(2)}`;
 }
 
 function pf(e) {
@@ -2295,7 +2459,11 @@ function pf(e) {
     fpsFrames++;
     fpsElapsed += t;
     if (t > fpsWorst && t < 1) fpsWorst = t;
+    perfPush(t * 1000);
+    if (t > 0.045 && t <= 1 && !Z.manual && Z.state === `ride`) perfHitch(t);
     if (fpsElapsed >= 0.5) {
+      perf.p95 = perfP95();
+      if (perf.on) perfDraw();
       paintFps();
       fpsFrames = 0;
       fpsElapsed = 0;
@@ -2371,7 +2539,12 @@ uf(0.001),
   requestAnimationFrame(pf);
 
 if (new URLSearchParams(location.search).has(`debug`))
-  window.__nr = { Pu, X, Q, game: Z, room: Pu.debug, Mu, Wu, vu, fu, pu, gu, ju, tr, refreshColors: refreshColorPanel, pickSlot: pickRiderSlot };
+  window.__nr = { Pu, X, Q, game: Z, room: Pu.debug, Mu, Wu, vu, fu, pu, gu, ju, tr, perf, perfToggle, refreshColors: refreshColorPanel, pickSlot: pickRiderSlot };
 
 export { cu, Y, lu, uu, du, fu, pu, mu, hu, gu, _u, vu, yu, bu, xu, wu, Eu, Du, Ou, ku, Au, ju, X, Mu, Nu, Pu, Fu, Iu, Lu, Ru, zu, Bu, Vu, Hu, Uu, Wu, Gu, Ku, qu, Ju, Z, Yu, Xu, Zu, Qu, $u, ed, td, nd, rd, id, ad, od, sd, cd, ld, ud, dd, fd, pd, md, hd, gd, _d, Q, $, vd, yd, bd, xd, Sd, Cd, wd, Td, Ed, Dd, Od, kd, Ad, jd, Md, Nd, Pd, Fd, Id, Ld, Rd, zd, Bd, Vd, Hd, Ud, Wd, Gd, Kd, qd, Jd, Yd, Xd, Zd, Qd, $d, ef, tf, nf, rf, af, of, sf, cf, lf, uf, df, pf };
+
+
+
+
+
 

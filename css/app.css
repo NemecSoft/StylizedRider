@@ -3521,3 +3521,24 @@ body[data-lang^='zh'] #bank { flex-direction: row-reverse; }
 #main-menu { width: min(92vw, 560px); }
 .mm-item { gap: 3px 12px; }
 .mm-sub { margin-top: 1px; }
+
+/* 掉帧排查面板（F3） */
+#perf {
+  display: none;
+  position: fixed;
+  right: 12px;
+  bottom: 86px;
+  z-index: 61;
+  width: 322px;
+  padding: 8px 9px 7px;
+  border-radius: 10px;
+  background: #060b1fdb;
+  border: 1px solid #e9b93c47;
+  box-shadow: 0 10px 30px #00000080;
+  color: #e7ecff;
+  font: 11.5px / 1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  pointer-events: none;
+}
+body.show-perf #perf { display: block; }
+#perf-graph { display: block; width: 100%; height: 56px; }
+#perf-text { margin-top: 5px; white-space: pre-line; color: #cfe0ff; }

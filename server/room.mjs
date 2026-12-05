@@ -130,7 +130,8 @@ export class NightRoom extends Room {
     this.state.roomName = this.displayName;
     this.state.host = this.hostName;
     // 服务器权威的昼夜：**不再按真实时间自动走**，由全房间共享的作物池推进。
-    // 开局是上午 11:00，路上长向日葵；攒够 1000 才入夜，路上换成长光球。
+    // 开局就是**夜晚 22:30**，路上长光球；光球攒到 500 转清晨、1000 天亮，
+    // 天亮后路上换回向日葵，攒到 1000 又入夜。客人进房直接读这里的 tod/crop。
     this.state.dayLength = 900;
     this.cycle = newCycle();
     this.lastStage = stageOf(this.cycle.crop, 0);

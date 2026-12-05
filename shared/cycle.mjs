@@ -62,9 +62,15 @@ export function stageOf(crop, n) {
   return late ? "dawn" : "night";
 }
 
-/** 一份新的共享池状态。 */
+/**
+ * 一份新的共享池状态。
+ *
+ * 每一局都从**夜晚**开始：路上先长光球，攒到 500 转清晨、攒到 1000 天亮；
+ * 天亮之后路上改长向日葵，攒到 500 转黄昏、1000 入夜——就这么循环。
+ * 所以服务器的初始 tod 是 22:30，而不是中午。
+ */
 export function newCycle() {
-  return { crop: CROP_SUN, sun: 0, orb: 0, pool: 0, tod: 11, manual: false };
+  return { crop: CROP_ORB, sun: 0, orb: 0, pool: 0, tod: 22.5, manual: false };
 }
 
 /**

@@ -631,6 +631,12 @@ const DICT = {
   "Start riding": { cn: "开始骑行", tw: "開始騎行" },
   "Cancel": { cn: "取消", tw: "取消" },
   "Back to the gallery": { cn: "回到画廊", tw: "回到畫廊" },
+  "← 返回": { cn: "← 返回", tw: "← 返回", en: "← Back" },
+  "Back": { cn: "返回", tw: "返回" },
+  "Frame rate is measured from real frame times. Press F3 while riding for the hitch panel: the last 180 frames plus every long frame's cause.": {
+    cn: "帧率按真实帧时间算。骑行中按 F3 打开掉帧面板：最近 180 帧的条形图，以及每次长帧的现场（JS 耗时、区块构建、网络补丁）。",
+    tw: "幀率按真實幀時間算。騎行中按 F3 打開掉幀面板：最近 180 幀的長條圖，以及每次長幀的現場（JS 耗時、區塊構建、網路補丁）。",
+  },
   "Controls": { cn: "操作", tw: "操作" },
   "steer": { cn: "转向", tw: "轉向" },
   "leap (tap three times to fly)": { cn: "起跳（连按三次会飞）", tw: "起跳（連按三次會飛）" },
@@ -1089,6 +1095,10 @@ const NL = {
   "Start riding": "Begin met rijden",
   "Cancel": "Annuleren",
   "Back to the gallery": "Terug naar de galerij",
+  "← 返回": "← Terug",
+  "Back": "Terug",
+  "Frame rate is measured from real frame times. Press F3 while riding for the hitch panel: the last 180 frames plus every long frame's cause.":
+    "De framerate komt uit echte frame-tijden. Druk tijdens het rijden op F3 voor het haperpaneel: de laatste 180 frames en de oorzaak van elk lang frame.",
   "Controls": "Besturing",
   "steer": "sturen",
   "leap (tap three times to fly)": "sprong (drie keer tikken om te vliegen)",
@@ -1469,6 +1479,9 @@ export function initI18n() {
 }
 
 export { LANGS };
+
+
+
 
 
 

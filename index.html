@@ -78,6 +78,16 @@
           每一行都是"主标题 + 一行小字"，不用一排胶囊按钮——竖排的视线是往下走的，
           玩家不用在四五个横着的按钮之间找。
         -->
+      </div>
+      <!--
+        主菜单：贴在左下角（现代游戏的做法：左边一列视线往下走，右边留给大画）。
+        画框由 JS 算，挂在右侧；这里只负责菜单本身和两条小链接。
+      -->
+      <div id="menu-dock">
+      <div id="daily">
+        <div class="daily-title"><span>Today’s ride</span><b id="daily-close">✦</b></div>
+        <div id="daily-rows"></div>
+      </div>
         <nav id="main-menu" aria-label="Main menu">
           <button type="button" class="mm-item" id="menu-host" data-menu="host">
             <span class="mm-main">Create game</span><span class="mm-sub">Host a ride in this painting</span>
@@ -103,10 +113,7 @@
       <button id="gallery-lang" type="button" class="lang">简体中文</button>
       <button id="gallery-settings" type="button" class="gallery-gear" title="Settings">⚙</button>
       <!-- 今日目标：有具体进度，不是装饰 -->
-      <div id="daily">
-        <div class="daily-title"><span>Today’s ride</span><b id="daily-close">✦</b></div>
-        <div id="daily-rows"></div>
-      </div>
+
     </div>
 
     <!-- 游戏内 HUD。除了画布，玩家看到的一切都在这个容器里 -->
@@ -320,7 +327,7 @@
       <div class="panel-sheet">
         <header>
           <h2>Create a room</h2>
-          <button id="host-close" type="button" title="Close">×</button>
+          <button class="screen-back" id="host-close" type="button" title="Back">← 返回</button>
         </header>
         <label class="fld">
           <span>Room name</span>
@@ -351,7 +358,7 @@
       <div class="panel-sheet about-sheet">
         <header>
           <h2>About</h2>
-          <button id="about-close" type="button" title="Close">×</button>
+          <button class="screen-back" id="about-close" type="button" title="Back">← 返回</button>
         </header>
         <p class="about-lead">A bicycle ride through The Starry Night, painted by Vincent van Gogh in 1889.</p>
         <p class="about-p">Every rider in a room shares one sky. Sunflowers grow on the road by day, orbs by night; the whole room fills one pool, and the pool turns the hours. Ride what you gather into the steeple and climb the star list.</p>
@@ -372,7 +379,7 @@
 
     <div id="settings" class="hidden">
       <div class="settings-card">
-        <header><h2>Settings</h2><button id="settings-close" type="button" title="Close">×</button></header>
+        <header><h2>Settings</h2><button class="screen-back" id="settings-close" type="button" title="Back">← 返回</button></header>
         <section>
           <h3>Display</h3>
           <div class="seg" role="radiogroup" aria-label="Display">
@@ -393,6 +400,7 @@
           </div>
           <p class="settings-note">Render scale: higher is sharper and heavier on the GPU. The game never lowers it on its own.</p>
           <label class="check"><input id="set-fps" type="checkbox" /> Show frame rate</label>
+          <p class="settings-note">Frame rate is measured from real frame times. Press F3 while riding for the hitch panel: the last 180 frames plus every long frame's cause.</p>
         </section>
         <section>
           <h3>Rider colour</h3>
@@ -427,7 +435,7 @@
     <!-- 玩家档案：选择已有或新建 -->
     <div id="profiles" class="hidden">
       <div class="profiles-card">
-        <header><h2>Rider profiles</h2><button id="profiles-close" type="button" title="Close">×</button></header>
+        <header><h2>Rider profiles</h2><button class="screen-back" id="profiles-close" type="button" title="Back">← 返回</button></header>
         <p class="profiles-note">Each rider keeps their own name, colour, level, stars, distance and today’s goals.</p>
         <div id="pf-list"></div>
         <h3>New rider</h3>
@@ -443,8 +451,14 @@
     <div id="loading"><div class="pulse"></div><span>mixing the paint…</span></div>
     <!-- 帧率读数：设置里打开才显示（不自动降画质，但至少要能看见现在多少帧） -->
     <div id="fps" aria-hidden="true"></div>
+    <!-- 掉帧排查：F3 开关。条形图是最近 180 帧的帧时间，下面三行是长任务、补丁数和最近几次长帧现场 -->
+    <div id="perf" aria-hidden="true"><canvas id="perf-graph" width="320" height="56"></canvas><div id="perf-text"></div></div>
     <!-- 致命错误时显示的地方（WebGL2 缺失等） -->
     <div id="fatal" class="hidden"></div>
   </body>
 </html>
+
+
+
+
 

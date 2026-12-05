@@ -30,7 +30,7 @@ export function netLobby({
     <div class="lobby-card">
       <header>
         <h2 data-title>Join game</h2>
-        <button type="button" data-close title="Close">×</button>
+        <button class="screen-back" type="button" data-close title="Back">← 返回</button>
       </header>
       <div class="lobby-grid">
         <section class="lobby-left">
@@ -425,3 +425,4 @@ export function netLobby({
 
   return { open: openPanel, close, get isOpen() { return open; } };
 }
+

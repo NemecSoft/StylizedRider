@@ -1386,3 +1386,342 @@
 
 #host-color-note { margin-top: 12px; line-height: 1.6; }
 .panel-sheet .panel-actions { margin-top: 18px; }
+
+/* ══════════════════════════════════════════════════════════════
+   主界面：一面真的星空（生成的油画墙），画挂右侧，菜单贴左下
+   ══════════════════════════════════════════════════════════════ */
+#wall {
+  background:
+    radial-gradient(120% 90% at 62% 34%, #24356b00 0%, #05091cc9 72%),
+    url("../assets/paint/sky-wall.jpg") center/cover no-repeat,
+    #05091c;
+}
+/* 左半边压暗：标题、档案、菜单都在这边，字要站得住 */
+#wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #030714f5 0%, #030714cf 24%, #0307146b 42%, #03071400 58%),
+    radial-gradient(140% 110% at 70% 46%, #0000 40%, #030714a8 100%);
+}
+#menu-dock {
+  position: absolute;
+  left: clamp(18px, 5.2vw, 92px);
+  bottom: clamp(14px, 4.4vh, 50px);
+  z-index: 6;
+  width: min(430px, 32vw);
+  pointer-events: auto;
+}
+#menu-dock #main-menu { width: 100%; }
+#menu-dock .menu-links { margin-top: 10px; justify-content: flex-start; }
+#plaque { transition: opacity 0.6s; }
+#plaque h1 { font-size: clamp(26px, 4.4vh, 52px); letter-spacing: 0.1em; }
+
+/* 今日目标：跟着左栏走，别压住左下菜单 */
+#daily {
+  left: clamp(18px, 5.2vw, 92px) !important;
+  bottom: auto !important;
+  top: 35vh;
+  width: min(340px, 27vw);
+  z-index: 5;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   所有"小窗"改成整屏页面：星空底 + 一张几乎满屏的画布页
+   ══════════════════════════════════════════════════════════════ */
+.panel-modal,
+#lobby,
+#settings,
+#profiles {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 2vh, 24px);
+  overflow: auto;
+  background:
+    radial-gradient(110% 90% at 26% 18%, #1a2a5a66 0%, #04081aef 72%),
+    url("../assets/paint/sky-wall.jpg") center/cover no-repeat,
+    #04081a;
+}
+.panel-modal.hidden,
+#settings.hidden,
+#profiles.hidden { display: none; }
+.panel-modal::before,
+#lobby::before,
+#settings::before,
+#profiles::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #030714c9 0%, #03071459 42%, #030714d9 100%);
+}
+
+/* 页面本体：米色画布，占满大部分屏幕 —— 不是居中的小卡片 */
+.panel-sheet,
+#lobby .lobby-card,
+.settings-card,
+.profiles-card {
+  position: relative;
+  width: min(1260px, 95vw);
+  height: min(90vh, 960px);
+  max-height: none;
+  margin: 0;
+  padding: clamp(16px, 2.4vh, 30px) clamp(20px, 2.8vw, 46px);
+  overflow: auto;
+  border-radius: 12px;
+  color: #2b2110;
+  background:
+    var(--vg-grain) 0 0 / 140px 140px,
+    linear-gradient(180deg, #f7eac8 0%, #e9cd96 56%, #d9b87c 100%);
+  background-blend-mode: overlay, normal;
+  border: 0;
+  box-shadow:
+    inset 0 0 0 2px #1d3a66d9,
+    inset 0 3px 0 #fffbeea6,
+    inset 0 -4px 10px #7a5a2059,
+    0 40px 90px #000000b8;
+  animation: pageIn 0.36s cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.995); }
+}
+.panel-sheet header,
+.settings-card header,
+.profiles-card header,
+.lobby-card header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.panel-sheet header h2,
+.settings-card header h2,
+.profiles-card header h2,
+.lobby-card header h2 { flex: 0 0 auto; }
+.screen-back {
+  order: -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  border: 1px solid #22406f40;
+  background: #22406f0f;
+  color: #2b4874;
+  font-family: var(--vg-brush-cn);
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.screen-back:hover {
+  color: #a2401f;
+  border-color: #d8873a;
+  background: #e9b93c3d;
+}
+
+/* 创建主机 / 关于：左内容、右一幅竖着的画 */
+.panel-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr);
+  grid-auto-rows: min-content;
+  column-gap: clamp(20px, 3.4vw, 56px);
+  align-content: start;
+}
+.panel-sheet > header { grid-column: 1 / -1; }
+.panel-sheet > *:not(header) { grid-column: 1; }
+.panel-sheet::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 2 / span 40;
+  min-height: 62%;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, #03071400 40%, #030714cc 100%),
+    url("../assets/paint/sky-wall.jpg") center/cover no-repeat;
+  box-shadow:
+    inset 0 0 0 2px #1d3a6666,
+    inset 0 0 0 10px #f7eac8,
+    inset 0 0 0 12px #b98c3f,
+    0 10px 26px #7a5a2040;
+}
+.about-sheet {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: min(100%, 820px);
+  height: min(88vh, 900px);
+}
+.about-sheet::after { display: none; }
+
+/* 设置：两栏排开，六个分区各自成块 */
+.settings-card,
+.profiles-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  gap: 14px clamp(18px, 2.4vw, 34px);
+  align-content: start;
+  width: min(1100px, 94vw);
+  height: min(90vh, 940px);
+}
+.settings-card header,
+.profiles-card header,
+.settings-foot { grid-column: 1 / -1; }
+.settings-card section {
+  border: 1px solid #7a5a2033;
+  border-radius: 10px;
+  background: #fffbf08c;
+  box-shadow: inset 0 1px 0 #ffffffb3;
+  padding: 12px 14px 10px;
+}
+.settings-card section:first-of-type { margin-top: 4px; }
+.settings-card h3 { margin: 0 0 8px; }
+.profiles-note { grid-column: 1 / -1; }
+.profiles-card #pf-list { grid-column: 1; }
+.profiles-card #pf-list + h3,
+.profiles-card #pf-create-form { grid-column: 2; }
+.profiles-card #pf-list + h3 { align-self: start; margin-top: 0; }
+
+/* 加入游戏：占满整页，左列表能滚 */
+#lobby .lobby-card {
+  display: flex;
+  flex-direction: column;
+  height: min(90vh, 940px);
+}
+#lobby .lobby-grid { flex: 1; min-height: 0; }
+#lobby .lobby-rooms,
+#lobby .lobby-left { min-height: 0; }
+#lobby ul.lobby-rooms { overflow: auto; }
+
+/* 加入面板：整页时列表吃满高度，右侧说明贴底 */
+#lobby:not(.on) { display: none; }
+#lobby .lobby-card { justify-content: flex-start; }
+#lobby .lobby-card header { justify-content: flex-start; }
+#lobby ul.lobby-rooms { max-height: none; flex: 1 1 auto; }
+#lobby .lobby-right { justify-content: flex-start; }
+#lobby .lobby-status { margin-top: auto; }
+#lobby .lobby-left .lobby-actions { margin-top: 12px; }
+
+/* 今日目标挪进左下菜单那一列，跟着一起缩放，不再单独浮着 */
+#menu-dock #daily {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  width: 100% !important;
+  margin: 0 0 14px;
+}
+
+/* 页头：返回在左，标题紧跟其后，不要被 space-between 甩到右边 */
+.panel-sheet header,
+.settings-card header,
+.profiles-card header,
+.lobby-card header { justify-content: flex-start; }
+.screen-back { flex: 0 0 auto; white-space: nowrap; }
+
+/* 页面高度跟随内容，别在短内容下留半屏空白 */
+.panel-sheet { height: auto; min-height: min(72vh, 760px); max-height: min(90vh, 960px); }
+.about-sheet { min-height: min(80vh, 820px); }
+
+/* 档案卡别横出左栏，压到画上 */
+#pf-card { width: 100%; max-width: 100%; box-sizing: border-box; }
+#pf-card .pf-stats { gap: 10px; }
+
+/* 返回键不能用 34px 的方框（那是给 ✕ 的），否则字会横出格子压到标题 */
+.panel-sheet header button.screen-back,
+.settings-card header button.screen-back,
+.profiles-card header button.screen-back,
+.lobby-card header .screen-back {
+  width: auto; height: auto; padding: 7px 14px 7px 10px;
+  border-radius: 999px; background: #22406f0f; border: 1px solid #22406f40;
+  color: #2b4874; font: 400 13.5px/1 var(--vg-brush-cn); letter-spacing: 0.08em;
+}
+.panel-sheet header button.screen-back:hover,
+.settings-card header button.screen-back:hover,
+.profiles-card header button.screen-back:hover,
+.lobby-card header .screen-back:hover {
+  color: #a2401f; border-color: #d8873a; background: #e9b93c3d;
+}
+
+/* 页面贴合内容，不再半屏空白 */
+.panel-sheet { height: auto; min-height: 0; max-height: min(90vh, 960px); }
+.settings-card, .profiles-card { height: auto; min-height: 0; max-height: min(90vh, 940px); }
+#lobby .lobby-card { height: min(84vh, 880px); }
+
+/* 右侧那幅画：竖构图的海报，跟着内容顶对齐 */
+.panel-sheet::after {
+  aspect-ratio: 3 / 4;
+  min-height: 0;
+  max-height: min(64vh, 620px);
+  align-self: start;
+  margin-top: 56px;
+}
+
+/* 左栏窄一点，别压到画框上 */
+#pf-card { font-size: 12px; }
+#pf-card .pf-line b { font-size: 19px; }
+#pf-card .pf-sub { font-size: 11px; }
+#pf-card .pf-stats span { font-size: 11px; }
+#plaque { max-width: 430px; }
+
+/* 掉帧面板挪到右上（右下被联机日志占了），层级压在上面 */
+#perf { right: 12px; top: 210px; bottom: auto; z-index: 78; }
+
+/* 档案卡：一行放不下就分两行，别互相压 */
+#pf-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "avatar info switch" "stats stats stats";
+  align-items: center;
+  gap: 6px 10px;
+  padding: 9px 11px;
+}
+#pf-card #pf-avatar { grid-area: avatar; }
+#pf-card .pf-info { grid-area: info; min-width: 0; }
+#pf-card .pf-stats { grid-area: stats; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+#pf-card #pf-switch { grid-area: switch; }
+
+/* 主机页右边那幅画别太高，免得整页留半屏空 */
+.panel-sheet::after { max-height: min(52vh, 470px); margin-top: 48px; }
+
+/* 掉帧面板放左上（右下是联机日志），层级在上面 */
+#perf { left: 12px; right: auto; top: 172px; bottom: auto; z-index: 78; }
+
+/* FPS 角标和掉帧面板只在骑行时出现，回主界面别压在档案卡上 */
+#hud.hidden ~ #fps,
+#hud.hidden ~ #perf { display: none !important; }
+
+/* 今日目标：米色纸牌，跟菜单那一列同气质（深蓝夜牌在暗墙上看不清） */
+#menu-dock #daily {
+  background:
+    var(--vg-grain) 0 0 / 100px 100px,
+    linear-gradient(180deg, #f8eed6 0%, #eddfbb 100%);
+  background-blend-mode: overlay, normal;
+  box-shadow:
+    inset 0 0 0 1.5px #b8912f66,
+    0 14px 30px #00000059;
+  color: #1e2c4a;
+  transform: none;
+}
+#menu-dock #daily .daily-title { color: #7a4b12; }
+#menu-dock #daily .daily-head { color: #3c4a68; }
+#menu-dock #daily .daily-head b { color: #7a4b12; }
+#menu-dock #daily .daily-bar { background: #1e2c4a24; }
+
+/* 米色纸牌上"已完成"的行要深绿，原来浅绿看不清 */
+#menu-dock #daily .daily-row.done .daily-head span { color: #1f6b2e; }
+#menu-dock #daily .daily-row.done .daily-bar i { background: linear-gradient(90deg, #3f9a4c, #7cc98a); }
+
+/* 掉帧面板做紧凑一点，720p 也不压到左边的"亮点"卡 */
+#perf { top: 164px; padding: 7px 9px 8px; }
+#perf canvas { display: block; width: 100%; height: 38px; }
+#perf-text { margin-top: 4px; font-size: 11px; line-height: 1.42; }
+
+/* 矮窗口（720p 一类）再把面板压扁一档，别盖住左边的"亮点"卡 */
+@media (max-height: 800px) {
+  #perf { top: 158px; padding: 6px 8px 7px; }
+  #perf canvas { height: 26px; }
+  #perf-text { font-size: 10.5px; line-height: 1.3; }
+}
