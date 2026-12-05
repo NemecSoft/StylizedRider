@@ -1828,3 +1828,24 @@
 #hud.hidden ~ #hint,
 #hud.hidden #chat,
 #hud.hidden ~ #chat { display: none !important; }
+
+/* ─────────────── 骑乘时的 HUD：去掉毛玻璃 ───────────────
+   backdrop-filter 会让合成器每一帧都要把整块 WebGL 画布读回来做模糊，
+   1080p 下这是实打实的一整趟额外合成。夜里背景本来就深，
+   换成实色底 + 原来那道描边，肉眼几乎看不出差别，但合成器轻了一大截。 */
+#hint kbd,
+#cycle,
+#guide,
+#corner button,
+#chat input,
+#talk-tip,
+#brief,
+#riders,
+#scores,
+.tag,
+#finish,
+.invite,
+#room-pill {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

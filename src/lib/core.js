@@ -2091,6 +2091,8 @@ void main() {
         })),
         (this.bloomRadius = 0.62),
         (this.depthMaterial = null),
+        // 建块那一帧临时关掉 AO（见 render()）
+        (this.skipAO = !1),
         (this.aoMat = i(ro, {
           tDepth: { value: t },
           uInvProj: { value: new Matrix4() },
@@ -2161,8 +2163,10 @@ void main() {
         dt.dispose();
       }
       this.sceneRT.setSize(e, t),
-        this.aoA.setSize(Math.max(2, e >> 1), Math.max(2, t >> 1)),
-        this.aoB.setSize(Math.max(2, e >> 1), Math.max(2, t >> 1));
+        // AO 是低频的软阴影，1/4 分辨率再模糊回来肉眼分辨不出，
+        // 但它省掉的是三趟半屏像素着色 —— 掉帧时这段最值钱。
+        this.aoA.setSize(Math.max(2, e >> 2), Math.max(2, t >> 2)),
+        this.aoB.setSize(Math.max(2, e >> 2), Math.max(2, t >> 2));
       let n = e,
         r = t;
       for (let e = 0; e < oo; e++)
@@ -2193,22 +2197,28 @@ void main() {
           (e.overrideMaterial = null),
           t.layers.set(0)),
         i.render(e, t);
-      let a = this.aoMat.uniforms;
-      a.uInvProj.value.copy(t.projectionMatrixInverse),
-        a.uProjScale.value.set(t.projectionMatrix.elements[0] * 0.5, t.projectionMatrix.elements[5] * 0.5),
-        a.uTexel.value.set(1 / this.aoA.width, 1 / this.aoA.height),
-        a.uFull.value.set(this.width, this.height),
-        this.pass(this.aoMat, this.aoA);
-      let o = this.aoBlur.uniforms;
-      (o.uNear.value = t.near),
-        (o.uFar.value = t.far),
-        (o.tAO.value = this.aoA.texture),
-        o.uDir.value.set(1 / this.aoA.width, 0),
-        this.pass(this.aoBlur, this.aoB),
-        (o.tAO.value = this.aoB.texture),
-        o.uDir.value.set(0, 1 / this.aoA.height),
-        this.pass(this.aoBlur, this.aoA),
-        (this.prefilter.uniforms.tSrc.value = this.sceneRT.texture),
+      // 建块帧（显存里刚塞进 12~25 MB 几何）会让这一帧特别重：
+      // 这时候跳过 AO 三趟，把 GPU 的时间让给上传和主绘制；
+      // 上一帧的 AO 还留在 aoA 里，画面差不出零点几个百分点。
+      if (!this.skipAO) {
+        let a = this.aoMat.uniforms;
+        a.uInvProj.value.copy(t.projectionMatrixInverse),
+          a.uProjScale.value.set(t.projectionMatrix.elements[0] * 0.5, t.projectionMatrix.elements[5] * 0.5),
+          a.uTexel.value.set(1 / this.aoA.width, 1 / this.aoA.height),
+          a.uFull.value.set(this.width, this.height),
+          this.pass(this.aoMat, this.aoA);
+        let o = this.aoBlur.uniforms;
+        (o.uNear.value = t.near),
+          (o.uFar.value = t.far),
+          (o.tAO.value = this.aoA.texture),
+          o.uDir.value.set(1 / this.aoA.width, 0),
+          this.pass(this.aoBlur, this.aoB),
+          (o.tAO.value = this.aoB.texture),
+          o.uDir.value.set(0, 1 / this.aoA.height),
+          this.pass(this.aoBlur, this.aoA);
+      }
+      (this.prefilter.uniforms.tSrc.value = this.sceneRT.texture),
+        
         this.prefilter.uniforms.uTexel.value.set(0.5 / this.width, 0.5 / this.height),
         this.pass(this.prefilter, this.down[0]);
       for (let e = 1; e < oo; e++) {

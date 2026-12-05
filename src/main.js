@@ -166,6 +166,41 @@ try {
 
 (fu.outputColorSpace = LinearSRGBColorSpace), (fu.autoClear = !1), fu.setClearColor(0, 1);
 
+// ---------------------------------------------------------------- GPU 计时
+// 帧率角标只能说明"这一帧慢了"，说不清是显卡画不完，还是浏览器合成器/浏览器进程那边卡住。
+// 这里直接问显卡：EXT_disjoint_timer_query_webgl2 会告诉我们"这一帧 GPU 到底跑了多久"。
+// 每帧一条查询，两三帧后取回结果，把毫秒数记进掉帧日志（gpu 字段）和 F3 面板。
+var _gqExt = null,
+  _gqPend = [],
+  gpuMs = 0;
+try {
+  _gqExt = fu.getContext().getExtension(`EXT_disjoint_timer_query_webgl2`);
+} catch {}
+function gpuBegin() {
+  if (!_gqExt) return null;
+  try {
+    const gl = fu.getContext(),
+      q = gl.createQuery();
+    return gl.beginQuery(_gqExt.TIME_ELAPSED_EXT, q), q;
+  } catch {
+    return null;
+  }
+}
+function gpuEnd(q) {
+  if (!q) return;
+  try {
+    const gl = fu.getContext();
+    gl.endQuery(_gqExt.TIME_ELAPSED_EXT), _gqPend.push(q);
+    while (_gqPend.length) {
+      const f = _gqPend[0];
+      if (!gl.getQueryParameter(f, gl.QUERY_RESULT_AVAILABLE)) break;
+      gpuMs = gl.getQueryParameter(f, gl.QUERY_RESULT) / 1e6;
+      _gqPend.shift(), gl.deleteQuery(f);
+    }
+    for (; _gqPend.length > 6; ) gl.deleteQuery(_gqPend.shift());
+  } catch {}
+}
+
 var pu = la(),
   mu = new Scene(),
   hu = new PerspectiveCamera(60, 1, 0.25, 2600);
@@ -2239,7 +2274,11 @@ function uf(e) {
   hu.updateMatrixWorld(),
     gu.update(hu);
   let o = Z.state === `title` && Z.titleMix >= 0.999 && !Z.loading;
+  // 建块那一帧把 AO 让出去（见 lib/core.js 的 skipAO）；上一帧 GPU 已经超预算时也先让一帧。
+  vu.skipAO = chunkMs > 0.5 || Z.loading || (frameParts ? frameParts[2] > 13 : !1);
+  const gq = gpuBegin();
   Z.blind || vu.render(a || mu, hu, Z.time, o);
+  gpuEnd(gq);
   // 三段耗时：模拟/世界更新、地块流式构建、绘制提交。掉帧时按段就能定位。
   const tp3 = performance.now();
   frameParts = [+(tp1 - tp0).toFixed(1), +(tp2 - tp1).toFixed(1), +(tp3 - tp2).toFixed(1)];
@@ -2305,6 +2344,7 @@ function noteStall(dt) {
     sp: ju.lastSplit || null,
     js: jsMs,
     fp: frameParts,
+    gpu: +gpuMs.toFixed(2),
     pend: ju.pending,
     geo: m.geometries,
     tex: m.textures,
@@ -2403,7 +2443,7 @@ function perfDraw() {
   const fps = perf.p95 > 0 ? 1000 / perf.p95 : 0;
   const hs = perf.hitches.slice(-3).map((h) => `${h.ms.toFixed(0)}ms(j${Math.round(h.js || 0)}/c${Math.round(h.ch || 0)})`).join(` `);
   tx.textContent =
-    `p95 ${perf.p95.toFixed(1)}ms · ${fps.toFixed(0)}fps 上限\n` +
+    `p95 ${perf.p95.toFixed(1)}ms · gpu ${gpuMs.toFixed(1)}ms · ${fps.toFixed(0)}fps 上限\n` +
     `长任务 ${perf.lt} 次 ${Math.round(perf.ltMs)}ms · 补丁 ${Pu.debug ? Pu.debug.patches : 0}\n` +
     `最近长帧 ${hs || `—`}`;
 }
