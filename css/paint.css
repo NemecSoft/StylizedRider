@@ -1276,3 +1276,110 @@
 #board-handle::placeholder {
   font-family: "Caveat", var(--vg-brush-cn);
 }
+
+/* ══════════════ 加入游戏面板：也换成画布牌，别一屋两风 ══════════════ */
+.lobby-card {
+  color: #2b2110;
+  background:
+    var(--vg-grain) 0 0 / 140px 140px,
+    linear-gradient(180deg, #f7eac8 0%, #e9cd96 56%, #d9b87c 100%);
+  background-blend-mode: overlay, normal;
+  border: 0;
+  box-shadow:
+    inset 0 0 0 2px #1d3a66d9,
+    inset 0 3px 0 #fffbeea6,
+    inset 0 -4px 10px #7a5a2059,
+    0 30px 80px #000000a6;
+}
+.lobby-card header { border-bottom: 1px solid #7a5a2033; }
+.lobby-card h2 {
+  color: #22406f;
+  text-shadow: 0 1px 0 #fffaf0a6;
+}
+.lobby-card header button { color: #22406f; }
+.lobby-card header button:hover { color: #a2401f; }
+.lobby-list-head { color: #7a4b12; }
+.lobby-list-head button,
+.lobby-actions button:not(.primary) {
+  color: #2b4874;
+  background: #22406f0f;
+  border: 1px solid #22406f3d;
+}
+.lobby-list-head button:hover,
+.lobby-actions button:not(.primary):hover {
+  color: #201808;
+  background: #e9b93c47;
+  border-color: #d8873a;
+}
+.lobby-left > .lobby-scroll,
+.lobby-left > [data-rooms] {
+  background: #fffbf080;
+  border: 1px solid #7a5a2033;
+  border-radius: 8px;
+  box-shadow: inset 0 2px 6px #7a5a201f;
+}
+.lobby-room {
+  color: #2b2110;
+  background: #fffbf0a6;
+  border: 1px solid #7a5a2033;
+  border-radius: 7px;
+  box-shadow: inset 0 1px 0 #ffffffcc;
+}
+.lobby-room:hover { border-color: #d8873a; background: #e9b93c2e; }
+.lobby-room.sel {
+  border-color: #d8873a;
+  background: #e9b93c47;
+  box-shadow: inset 0 1px 0 #ffffffb3, 0 0 0 2px #d8873a3d;
+}
+.lobby-room-name { color: #201808; }
+.lobby-room-meta { color: #6d5c3c; }
+.lobby-badge { color: #7a4b12; border-color: #7a5a2059; background: #e9b93c33; }
+.lobby-badge.full { color: #a2401f; border-color: #a2401f59; background: #a2401f14; }
+.lobby-empty { color: #6d5c3c; }
+.lobby-right { border-left: 1px solid #7a5a2033; }
+.lobby-code label, .lobby-name label, .lobby-colors-head span { color: #7a4b12; }
+.lobby-code input, .lobby-name input {
+  color: #2b2110;
+  background: #fffbf0cc;
+  border: 1px solid #7a5a2066;
+  box-shadow: inset 0 2px 5px #7a5a2024;
+}
+.lobby-code input::placeholder, .lobby-name input::placeholder { color: #a08a63; }
+.lobby-colors {
+  background: #fffbf080;
+  border: 1px solid #7a5a2033;
+  border-radius: 8px;
+  box-shadow: inset 0 2px 6px #7a5a201f;
+}
+.lobby-colors-head b { color: #a2401f; }
+.lobby-colors-head span { color: #7a4b12; }
+.lobby-colors .lobby-note, .lobby-note { color: #6d5c3c; }
+.lobby-status, [data-status] { color: #6d5c3c; }
+.lobby-actions button.primary { color: #2b1c05; }
+.lobby-key-hint { color: #6d5c3c; }
+.panel-sheet .colors-block .note { margin-top: 10px; }
+
+/* 加入面板里真正的类名（上面几条猜的没用上）：房间名/meta/标签/说明全部改墨色 */
+.lobby-card .lobby-room b { color: #201808; }
+.lobby-card .lobby-room span { color: #6d5c3c; }
+.lobby-card .lobby-room i.lobby-badge { color: #7a4b12; }
+.lobby-card .lobby-room i.lobby-badge.full { color: #a2401f; }
+.lobby-card .lobby-list-head span { color: #7a4b12; }
+.lobby-card .lobby-code > span { color: #7a4b12; }
+.lobby-card .lobby-colors-head span { color: #7a4b12; }
+.lobby-card .lobby-colors-head b { color: #a2401f; }
+.lobby-card .lobby-colors-note { color: #6d5c3c; }
+.lobby-card .lobby-status { color: #6d5c3c; }
+.lobby-card ul.lobby-rooms {
+  background: #fffbf080;
+  border: 1px solid #7a5a2033;
+  border-radius: 8px;
+  box-shadow: inset 0 2px 6px #7a5a201f;
+}
+.lobby-card .lobby-left .lobby-empty,
+.lobby-card .lobby-room b { font-family: "Caveat", var(--vg-brush-cn); }
+.lobby-card .lobby-room b { font-size: 18px; letter-spacing: 0.01em; }
+.lobby-card .lobby-room span { font-family: var(--vg-brush-cn); font-size: 11.5px; letter-spacing: 0.05em; }
+.lobby-card input[data-code] { font-size: 24px; }
+
+.lobby-card ul.lobby-rooms { justify-content: flex-start; align-content: flex-start; }
