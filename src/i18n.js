@@ -126,6 +126,14 @@ const DICT = {
   chat: { cn: "聊天", tw: "聊天" },
   "leap · tap ×3 to fly": { cn: "跳跃 · 连按 3 次起飞", tw: "跳躍 · 連按 3 次起飛" },
   Leap: { cn: "跳跃", tw: "跳躍" },
+  "On foot — the same button to ride again": {
+    cn: "步行中 — 再按同一个键上车",
+    tw: "步行中 — 再按同一個鍵上車",
+  },
+  "On foot — E runs · leap at a wall and hold W to climb it · F to ride again": {
+    cn: "步行中 — E 奔跑 · 贴着墙起跳并按住 W 攀上去 · F 重新上车",
+    tw: "步行中 — E 奔跑 · 貼著牆起跳並按住 W 攀上去 · F 重新上車",
+  },
   "Ride with friends: LAN link + QR": {
     cn: "和朋友一起骑：局域网链接 + 二维码",
     tw: "和朋友一起騎：區域網路連結 + 二維碼",
@@ -743,6 +751,9 @@ const NL = {
   chat: "chat",
   "leap · tap ×3 to fly": "sprong · 3× tikken om te vliegen",
   Leap: "Springen",
+  "On foot — the same button to ride again": "Te voet — dezelfde knop om weer te fietsen",
+  "On foot — E runs · leap at a wall and hold W to climb it · F to ride again":
+    "Te voet — E rent · spring tegen een muur en houd W vast om te klimmen · F om weer te fietsen",
   "Ride with friends: LAN link + QR": "Rijden met vrienden: LAN-link + QR",
   "Network debug: see what the server sends (F2)": "Netwerkdebug: bekijk wat de server stuurt (F2)",
   "Say something to the riders nearby (Enter)": "Zeg iets tegen de renners in de buurt (Enter)",

@@ -53,18 +53,39 @@
 }
 
 #map-list {
-  /* 画纸本身已经是暖米色，但底下垫一层实色：卡片压在亮色街面上时不会"透"成一片，
-     文字和背景的明度差才能稳住（用户反馈字看不清就是这个原因）。 */
+  /* 像一块描图纸板：外面是米色画框（plate-cream 的纸纹与墨线），
+     里面挖一块深色的板面，字是用浅色"写"在上面的。 */
+  position: relative;
+  isolation: isolate;
   background:
     var(--vg-plate-cream) center / 100% 100% no-repeat,
     #efd6a4;
-  padding: 12px 15px 14px 14px;
+  padding: 14px 16px 16px 15px;
   gap: 2px;
-  color: var(--vg-ink);
+  color: #f4ead2;
   /* 一圈细墨线 + 更实的投影，把卡片从明亮的地面上"抬"起来 */
   box-shadow:
     0 0 0 1.5px #0c1a30b3,
     0 14px 30px #050914d9;
+}
+/* 深色板面：顶部一点冷光、底部更沉，加一道斜向的"玻璃反光"，别让它flat成一块纯黑 */
+#map-list::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 8px;
+  z-index: -1;
+  background:
+    linear-gradient(152deg, #ffffff14 0 16%, #ffffff00 44%) 0 0 / 100% 100% no-repeat,
+    radial-gradient(ellipse 120% 82% at 50% 0%, #1b2431 0%, #0d1219 46%, #070a0f 100%);
+  box-shadow:
+    inset 0 0 0 1px #000000a6,
+    inset 0 2px 0 #ffffff12,
+    inset 0 -14px 26px #0000008c;
+}
+#map-list > * {
+  position: relative;
+  z-index: 1;
 }
 
 .map-head {
@@ -74,8 +95,10 @@
   font-weight: 400;
   letter-spacing: 0.06em;
   text-transform: none;
-  color: #0f1e37;
-  text-shadow: 0 1px 0 #fffdf0b3;
+  color: #f7efd8;
+  text-shadow:
+    0 0 14px #ffd76859,
+    0 1px 0 #000000b3;
   padding: 0 2px 7px;
   align-items: baseline;
 }
@@ -93,7 +116,7 @@
   font-family: var(--vg-brush-en);
   font-size: 15px;
   letter-spacing: 0.01em;
-  color: #14294a;
+  color: #cfe0f7;
   opacity: 1;
   text-transform: none;
 }
@@ -103,10 +126,10 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  color: #14294a;
+  color: #cfe0f7;
   padding: 0 2px;
   font-size: 15px;
-  border-bottom: 1.5px solid #14294ab3;
+  border-bottom: 1.5px solid #cfe0f780;
 }
 
 .map-row {
@@ -115,7 +138,7 @@
   border-radius: 9px;
   padding: 5px 7px 5px 2px;
   gap: 9px;
-  color: var(--vg-ink);
+  color: #f4ead2;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition:
@@ -123,7 +146,7 @@
     transform 0.18s;
 }
 .map-row:hover {
-  background: radial-gradient(ellipse 74% 120% at 32% 50%, #e9b93c4d, #e9b93c00 72%);
+  background: radial-gradient(ellipse 74% 120% at 32% 50%, #ffd76824, #ffd76800 72%);
 }
 .map-row.off {
   display: none;
@@ -139,20 +162,24 @@
 
 .map-ico {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 54% 46% 42% 58% / 48% 56% 44% 52%;
+  /* 深色板面上，图标要"亮一点 + 有一圈自己的边"才认得出：
+     白瓷高光 + 20% 白提亮（深色色相也能浮起来） */
   background:
-    radial-gradient(circle at 34% 26%, #ffffff8c, #ffffff00 46%),
-    radial-gradient(circle at 72% 82%, #1a120636, #1a120600 62%),
+    radial-gradient(circle at 34% 26%, #ffffffb3, #ffffff00 50%),
+    radial-gradient(circle at 72% 82%, #1a120633, #1a120600 62%),
+    linear-gradient(#ffffff33, #ffffff33),
     var(--hl);
   box-shadow:
-    inset 0 -2px 6px #1a12064d,
-    inset 0 1px 0 #ffffff59,
-    0 0 0 1.2px #1a120666,
-    0 1px 2px #1a120640;
+    inset 0 -2px 6px #1a120659,
+    inset 0 1px 0 #ffffff80,
+    0 0 0 1.5px #f7ecd0f2,
+    0 0 0 3px #06090fb3,
+    0 2px 7px #000000a6;
   background-blend-mode: normal, multiply, normal, overlay;
-  filter: saturate(1.08) contrast(1.02);
+  filter: saturate(1.16) brightness(1.05);
   transform: rotate(-4deg);
 }
 .map-ico::after {
@@ -166,11 +193,12 @@
   pointer-events: none;
 }
 .map-ico svg {
-  width: 15px;
-  height: 15px;
-  stroke: #fdf6e3;
-  stroke-width: 2.2px;
-  filter: drop-shadow(0 1px 0 #00000059);
+  width: 17px;
+  height: 17px;
+  stroke: #fffdf4;
+  stroke-width: 2.6px;
+  /* 白笔画 + 一圈黑描边：亮色图标上也不糊，深色图标上也能抠出来 */
+  filter: drop-shadow(0 0 1px #000000f2) drop-shadow(0 0 2px #000000a6) drop-shadow(0 1px 1px #000000b3);
 }
 .map-name {
   align-self: flex-start;
@@ -178,30 +206,35 @@
   font-size: 18px;
   font-weight: 400;
   letter-spacing: 0.02em;
-  color: #0c0903;
-  /* 笔刷字的笔画细，压在米色纸上还会显得发虚；一层极浅的纸色浮雕把笔画"压"出来 */
-  text-shadow: 0 1px 0 #fffdf4cc;
+  /* 深色板面上的字：浅米色 + 一点暖光晕，像用浅色笔写在黑板上 */
+  color: #f7efd6;
+  text-shadow:
+    0 0 12px #ffe9a847,
+    0 1px 0 #000000b3;
 }
 .map-kind {
   align-self: flex-start;
   font-family: var(--vg-brush-cn);
   font-size: 13.5px;
   letter-spacing: 0.03em;
-  color: #132a49;
-  text-shadow: 0 1px 0 #fffdf4a6;
+  color: #a9c1de;
+  text-shadow: 0 1px 0 #000000b3;
 }
 .map-dist {
   font-family: var(--vg-brush-en);
   font-size: 16px;
-  color: #0b0802;
-  /* app.css 里给了 0.82 的透明度，那是深色主题下的取舍；米色纸上必须拉满才读得清 */
+  color: #ffe4a0;
+  /* app.css 里给了 0.82 的透明度，那是给深色主题定的一半不透明；板面上要读清就必须拉满 */
   opacity: 1;
-  background: radial-gradient(ellipse at 40% 50%, #fbf1d6f2, #fbf1d600 78%);
+  background: none;
   border-radius: 8px;
   padding: 0 7px;
+  text-shadow:
+    0 0 10px #ffcf5c3d,
+    0 1px 0 #000000b3;
 }
 .map-arrow {
-  color: var(--vg-cobalt);
+  color: #9fc4ff;
 }
 
 #map-disc {

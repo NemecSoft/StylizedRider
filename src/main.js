@@ -1492,8 +1492,8 @@ function Fd() {
         Yl(`on_foot`),
         _d(
           vo.touch
-            ? `On foot — the same button to ride again`
-            : `On foot — E runs · leap at a wall and hold W to climb it · F to ride again`,
+            ? tr(`On foot — the same button to ride again`)
+            : tr(`On foot — E runs · leap at a wall and hold W to climb it · F to ride again`),
           4600,
         ))));
 }
