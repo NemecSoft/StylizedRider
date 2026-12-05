@@ -2060,3 +2060,267 @@
 #menu-dock #daily .daily-bar i { background: linear-gradient(90deg, #b8892a, #e9b93c) !important; }
 #menu-dock #daily .daily-row.done .daily-head span { color: #b9d69a !important; }
 #menu-dock #daily .daily-row.done .daily-bar i { background: linear-gradient(90deg, #6f8b3a, #b7c85a) !important; }
+
+/* ══════════════════════════════════════════════════════════════
+   质感层 v2（照 test1/index.html 那套"雕刻牌面"做法）：
+   ① 底纹：feTurbulence 生成的布纹噪点，铺在每块板子底下，不再是纯渐变塑料片
+   ② 边框：暗木 2px + 金线 1px + 内阴影，三层叠出来的"镜框感"
+   ③ 装饰：角花卷须、铆钉、标题压条、菜单牌缺角 + 两端卷草
+   全部 CSS + data-uri SVG，不动 DOM、不影响四语
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --vg-noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .80  0 0 0 0 .74  0 0 0 0 .58  0 0 0 .11 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+  --vg-fiber:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.02 .55' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .60  0 0 0 0 .70  0 0 0 .09 0'/></filter><rect width='140' height='140' filter='url(%23f)'/></svg>");
+  --vg-orn-l:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='60' viewBox='0 0 30 60'><g fill='none' stroke='%232c2112' stroke-width='5.4' stroke-linecap='round'><path d='M27 9C17 6 9 13 10 21c1 6 8 6 8 1 0-4-5-5-6-1'/><path d='M27 51C17 54 9 47 10 39c1-6 8-6 8-1 0 4-5 5-6 1'/></g><g fill='none' stroke='%23fbe9ae' stroke-width='3' stroke-linecap='round'><path d='M27 9C17 6 9 13 10 21c1 6 8 6 8 1 0-4-5-5-6-1'/><path d='M27 51C17 54 9 47 10 39c1-6 8-6 8-1 0 4-5 5-6 1'/></g><circle cx='12' cy='30' r='6.4' fill='%232c2112'/><circle cx='12' cy='30' r='5' fill='%23e9b93c'/><circle cx='10.4' cy='28.2' r='1.9' fill='%23fff4c8'/></svg>");
+  --vg-orn-r:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='60' viewBox='0 0 30 60'><g fill='none' stroke='%232c2112' stroke-width='5.4' stroke-linecap='round'><path d='M3 9C13 6 21 13 20 21c-1 6-8 6-8 1 0-4 5-5 6-1'/><path d='M3 51C13 54 21 47 20 39c-1-6-8-6-8-1 0 4 5 5 6 1'/></g><g fill='none' stroke='%23fbe9ae' stroke-width='3' stroke-linecap='round'><path d='M3 9C13 6 21 13 20 21c-1 6-8 6-8 1 0-4 5-5 6-1'/><path d='M3 51C13 54 21 47 20 39c-1-6-8-6-8-1 0 4 5 5 6 1'/></g><circle cx='18' cy='30' r='6.4' fill='%232c2112'/><circle cx='18' cy='30' r='5' fill='%23e9b93c'/><circle cx='16.4' cy='28.2' r='1.9' fill='%23fff4c8'/></svg>");
+}
+
+/* ── 板子通用：布纹 + 三层框 + 铆钉 ── */
+#pf-card,
+#menu-dock #daily,
+#cycle,
+#brief,
+#riders,
+#scores {
+  background-image:
+    var(--vg-noise),
+    var(--vg-fiber),
+    linear-gradient(180deg, #1d2c49 0%, #131f36 58%, #0d1626 100%) !important;
+  background-blend-mode: screen, screen, normal;
+  border: 1px solid #2a2118 !important;
+  box-shadow:
+    inset 0 0 0 1px #c9a227b8,
+    inset 0 0 0 2px #5b3b1459,
+    inset 0 18px 22px -14px #7fa3e026,
+    inset 0 0 26px #00000073,
+    0 2px 0 #0b1220cc,
+    0 12px 24px #03061a99 !important;
+}
+
+/* ── 档案卡：底部两枚铆钉 + 左上角花 ── */
+#pf-card{
+  padding: 13px 14px 15px !important;
+  overflow: visible;
+}
+#pf-card::after{
+  content:"";
+  position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:
+    radial-gradient(circle at 13px calc(100% - 12px), #ffeec2 0 1.7px, #b08a44 1.7px 3px, #2a2118 3px 4.4px, #0000 4.4px),
+    radial-gradient(circle at calc(100% - 13px) calc(100% - 12px), #ffeec2 0 1.7px, #b08a44 1.7px 3px, #2a2118 3px 4.4px, #0000 4.4px),
+    radial-gradient(circle at 10px 10px, #fbe9ae0f 0 30px, #0000 30px);
+}
+
+/* ── 今日骑行：标题改成压在框线上的木牌压条（酒馆招牌那种） ── */
+#menu-dock #daily{
+  position: relative !important;
+  margin: 26px 0 14px !important;
+  padding: 20px 14px 13px !important;
+  overflow: visible;
+}
+#menu-dock #daily .daily-title{
+  position:absolute !important;
+  left:50% !important; top:-15px !important;
+  transform:translateX(-50%) !important;
+  min-width: 58%;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 26px !important;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  border: 1px solid #2a2118;
+  background:
+    var(--vg-noise),
+    linear-gradient(180deg, #8d8069 0%, #5e5546 46%, #3d372e 100%);
+  background-blend-mode: overlay, normal;
+  box-shadow:
+    inset 0 1px 0 #e9dcb8a6,
+    inset 0 0 0 1px #c9a22773,
+    0 2px 6px #00000080;
+  color: #fff3d2 !important;
+  letter-spacing: .16em;
+  font-size: 12px;
+  clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%);
+}
+#menu-dock #daily .daily-title b{ color: var(--vg-chrome) !important; }
+
+/* ── 主菜单：缺角金属牌 + 内嵌靛蓝面 + 两端卷草 ── */
+#main-menu .mm-item{
+  position: relative !important;
+  background: linear-gradient(180deg, #ffffff 0%, #d6d1c3 22%, #f7f4ec 46%, #b3ac9b 74%, #6b6457 100%) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 9px 42px 9px 30px !important;
+  --vg-c: 12px;
+  clip-path: polygon(var(--vg-c) 0, calc(100% - var(--vg-c)) 0, 100% var(--vg-c), 100% calc(100% - var(--vg-c)), calc(100% - var(--vg-c)) 100%, var(--vg-c) 100%, 0 calc(100% - var(--vg-c)), 0 var(--vg-c));
+  overflow: hidden;
+  transition: filter .12s linear;
+}
+#main-menu .mm-item::before{
+  content:""; position:absolute; inset:3.5px; z-index:0; pointer-events:none;
+  --vg-c: 9px;
+  clip-path: polygon(var(--vg-c) 0, calc(100% - var(--vg-c)) 0, 100% var(--vg-c), 100% calc(100% - var(--vg-c)), calc(100% - var(--vg-c)) 100%, var(--vg-c) 100%, 0 calc(100% - var(--vg-c)), 0 var(--vg-c));
+  background:
+    var(--vg-noise),
+    linear-gradient(180deg, #1c3278 0%, #26469a 28%, #3f63b4 46%, #2f4f9e 54%, #1b3272 78%, #0f1c47 100%);
+  background-blend-mode: screen, normal;
+  box-shadow: inset 0 0 0 1px #0b1535, inset 0 1px 0 #9cc0ff4d, inset 0 -10px 14px -10px #000a;
+}
+#main-menu .mm-item::after{
+  content:""; position:absolute; left:0; right:0; top:50%; height:60px; margin-top:-30px;
+  z-index:2; pointer-events:none;
+  background:
+    var(--vg-orn-l) left 7px center / 26px 52px no-repeat,
+    var(--vg-orn-r) right 7px center / 26px 52px no-repeat;
+  opacity: .95;
+}
+#main-menu .mm-item .mm-main,
+#main-menu .mm-item .mm-sub{ position: relative; z-index: 1; }
+#main-menu .mm-item .mm-main{
+  color: #fff !important;
+  text-shadow: 0 0 3px #081233, 0 2px 3px #000000b3 !important;
+}
+#main-menu .mm-item .mm-sub{
+  color: #b9cbe8 !important;
+  text-shadow: 0 1px 2px #000000cc !important;
+}
+#main-menu .mm-item:hover{
+  filter: drop-shadow(0 0 7px #ffe9a077);
+}
+#main-menu .mm-item:hover::before,
+#main-menu .mm-item:focus-visible::before{
+  background:
+    var(--vg-noise),
+    linear-gradient(180deg, #3d6cc4 0%, #5d90e6 28%, #7ea9ef 46%, #5f8fdd 54%, #4271cc 78%, #20407e 100%);
+  background-blend-mode: screen, normal;
+}
+#main-menu .mm-item:hover{
+  background: linear-gradient(180deg, #fbeeb8 0%, #d8ad5c 22%, #fbe9ae 46%, #b98a3a 74%, #6e4a1c 100%) !important;
+}
+#main-menu .mm-item:active{ transform: translateY(1px); }
+
+/* ── HUD 小牌：也上布纹 + 金线，别再是扁平色块 ── */
+#room-pill, #coords{
+  background-image:
+    var(--vg-noise),
+    linear-gradient(180deg, #223359f2 0%, #101b30f2 100%) !important;
+  background-blend-mode: screen, normal;
+  border: 1px solid #2a211899 !important;
+  box-shadow:
+    inset 0 0 0 1px #c9a22785,
+    inset 0 1px 0 #ffffff1f,
+    0 2px 6px #0000008c !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   修正 v2.1：上一版把菜单牌做成银色亮片（字看不清），
+   档案卡也因为间距太紧挤成一坨。这里逐条改回"铜框 + 深蓝牌面 + 米字"。
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 菜单牌：金/铜边框 + 深靛蓝牌面 ── */
+#main-menu .mm-item{
+  background: linear-gradient(180deg,#fbe9ae 0%,#d8ad5c 20%,#f3dfa4 42%,#a7762b 70%,#5b3b14 100%) !important;
+  padding: 10px 40px 10px 30px !important;
+  overflow: hidden !important;
+}
+#main-menu .mm-item::before{
+  inset: 3px !important;
+  left: 3px !important; right: 3px !important; top: 3px !important; bottom: 3px !important;
+  width: auto !important; height: auto !important;
+  opacity: 1 !important;
+  border-radius: 0 !important;
+  background-image:
+    var(--vg-noise),
+    linear-gradient(180deg,#2a3f76 0%,#1c2c58 42%,#141f3f 74%,#0c1428 100%) !important;
+  background-blend-mode: screen, normal !important;
+  box-shadow:
+    inset 0 0 0 1px #0a1226,
+    inset 0 0 0 2px #c9a22759,
+    inset 0 1px 0 #9db8f02e,
+    inset 0 -14px 18px -12px #000000a6 !important;
+}
+#main-menu .mm-item::after{
+  height: 44px !important; margin-top: -22px !important;
+  background:
+    var(--vg-orn-l) left 9px center / 20px 40px no-repeat,
+    var(--vg-orn-r) right 9px center / 20px 40px no-repeat !important;
+  opacity: .8 !important;
+}
+#main-menu .mm-item:hover{
+  background: linear-gradient(180deg,#fff6d2 0%,#f0c46a 20%,#fbe9ae 42%,#c08f36 70%,#6e4a1c 100%) !important;
+  transform: translateY(-1px) !important;
+}
+#main-menu .mm-item:hover::before, #main-menu .mm-item:focus-visible::before{
+  width: auto !important;
+  background-image:
+    var(--vg-noise),
+    linear-gradient(180deg,#3a5da8 0%,#2b458c 42%,#1d3068 74%,#101a38 100%) !important;
+  background-blend-mode: screen, normal !important;
+}
+#main-menu .mm-item .mm-main{ color:#fff8e4 !important; font-size: clamp(21px, 2.7vh, 27px) !important; }
+#main-menu .mm-item .mm-sub{ color:#a9c0e0 !important; font-size: clamp(11px, 1.35vh, 12.5px) !important; }
+
+/* ── 档案卡：三行各归各位，留够呼吸 ── */
+#pf-card{
+  gap: 9px 12px !important;
+  padding: 13px 14px 14px !important;
+  align-items: start !important;
+  min-height: 0;
+}
+#pf-card .pf-info{
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+#pf-card .pf-line{
+  display: flex; align-items: baseline; gap: 8px;
+  flex-wrap: nowrap !important;
+  line-height: 1.25;
+}
+#pf-card .pf-line b{ font-size: 15px; }
+#pf-card #pf-level{ white-space: nowrap; font-size: 11.5px; letter-spacing: .04em; }
+#pf-card .pf-sub{
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 10px; line-height: 1.2;
+}
+#pf-card #pf-title{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pf-card #pf-xp-label{ flex: none; white-space: nowrap; font-size: 10.5px; color: #9fb6d6 !important; }
+#pf-card .pf-xp{ margin-top: 5px !important; height: 5px !important; }
+#pf-card .pf-stats{
+  display: flex !important; flex-wrap: wrap; gap: 6px 16px;
+  margin-top: 3px; padding-top: 9px;
+  border-top: 1px solid #ffffff1a;
+  font-size: 11px; letter-spacing: .02em;
+}
+#pf-card #pf-switch{
+  white-space: nowrap; font-size: 11px !important;
+  padding: 3px 9px !important; align-self: start;
+  letter-spacing: .04em;
+}
+
+/* ── v2.2：档案卡里的"档案"按钮挪到右下角，别再去挤经验数字 ── */
+#pf-card{ position: relative !important; }
+#pf-card #pf-switch{
+  position: absolute !important;
+  right: 12px !important; bottom: 11px !important;
+  grid-area: unset !important;
+  margin: 0 !important;
+}
+#pf-card .pf-stats{ padding-right: 78px !important; }
+#pf-card #pf-xp-label{ padding-right: 8px; }
+#pf-card .pf-xp{ height: 6px !important; border-radius: 3px !important; }
+
+/* 今日目标的行字提亮，免得又糊成一片 */
+#menu-dock #daily .daily-head{ color: #c8d8ee !important; font-size: 11.5px !important; }
+#menu-dock #daily .daily-head b{ color: #fbe9ae !important; }
+#menu-dock #daily #daily-rows .daily-row{ padding: 5px 0 !important; }
+
+/* 菜单整列往上提一点，档案卡下面那段空白别拉这么长 */
+#menu-dock{ bottom: clamp(58px, 8.4vh, 104px) !important; }
+
+/* 菜单牌的金边收窄一点，别像糖果壳 */
+#main-menu .mm-item{
+  background: linear-gradient(180deg,#e8cd8e 0%,#c9a227 18%,#f0d99a 40%,#9a6d27 72%,#4a3010 100%) !important;
+  padding: 9px 38px 9px 28px !important;
+}
+#main-menu .mm-item::before{ inset: 2.5px !important; left: 2.5px !important; right: 2.5px !important; top: 2.5px !important; bottom: 2.5px !important; }
