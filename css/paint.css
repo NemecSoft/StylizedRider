@@ -1849,3 +1849,214 @@
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   梵高 HUD 设计系统 v1（见仓库根目录 DESIGN.md，改之前先读）
+   色板：ink #0b1220 / linen #182640 / linen-d #0e1729 / chrome #e9b93c
+        copper #c9a227 / cream #f7efd6 / cyan #a7b8cb
+   材质：亚麻布面、木框、铜线。圆角只有 4 / 8 / 14。描边只有 1 / 1.5。
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --vg-ink: #0b1220;
+  --vg-linen: #182640;
+  --vg-linen-d: #0e1729;
+  --vg-chrome: #e9b93c;
+  --vg-copper: #c9a227;
+  --vg-cream: #f7efd6;
+  --vg-cyan: #a7b8cb;
+}
+
+/* 小牌（房间号 / 坐标）：亚麻底 + 一圈铜线，圆角 4，只靠"硬落地影"离地 */
+#room-pill,
+#coords {
+  background: linear-gradient(180deg, #1e2d4a 0%, #131f34 100%) !important;
+  border: 1px solid #c9a22773 !important;
+  border-radius: 4px !important;
+  box-shadow:
+    0 2px 0 #0b1220cc,
+    inset 0 1px 0 #ffffff14 !important;
+  color: var(--vg-cyan) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.07em;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#room-pill b {
+  color: var(--vg-chrome) !important;
+  letter-spacing: 0.16em;
+}
+
+/* 天时卡：亚麻布面 + 铜线 + 木色分隔，圆角 8 */
+#cycle {
+  background:
+    repeating-linear-gradient(45deg, #ffffff07 0 1px, #00000000 1px 3px),
+    repeating-linear-gradient(-45deg, #0000000f 0 1px, #00000000 1px 3px),
+    radial-gradient(120% 92% at 18% 0%, #24365a 0%, #16223a 52%, #0e1729 100%) !important;
+  border: 1px solid #c9a2275c !important;
+  border-radius: 8px !important;
+  box-shadow:
+    0 2px 0 #0b1220b3,
+    0 10px 22px #05080d99,
+    inset 0 0 0 1px #ffffff10 !important;
+  color: var(--vg-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 键帽：一排"木头按键"——顶面浅一档、底边厚 3px，像真能按下去 */
+#hint kbd {
+  background: linear-gradient(180deg, #2b3c5e 0%, #1a2740 100%) !important;
+  border: 1px solid #c9a22766 !important;
+  border-bottom: 3px solid #0b1220 !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 1px 0 #ffffff1f !important;
+  color: var(--vg-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#hint kbd.down {
+  background: linear-gradient(180deg, #17243a 0%, #101a2c 100%) !important;
+  border-bottom-width: 1px !important;
+  transform: translateY(2px);
+}
+
+/* 右上角圆钮：铜环 + 亚麻面 */
+#corner button {
+  background: radial-gradient(circle at 34% 28%, #2c3e60 0%, #17253d 70%, #101a2c 100%) !important;
+  border: 1px solid #c9a22780 !important;
+  box-shadow:
+    0 2px 0 #0b1220b3,
+    inset 0 1px 0 #ffffff1f !important;
+  color: var(--vg-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 名次 / 记分 / 简报：同材质的亚麻小卡，圆角 8，只有一条铜线做分隔 */
+#riders,
+#scores,
+#brief {
+  background:
+    repeating-linear-gradient(45deg, #ffffff06 0 1px, #00000000 1px 3px),
+    linear-gradient(180deg, #1c2b47f2 0%, #101b2ef2 100%) !important;
+  border: 1px solid #c9a2274d !important;
+  border-radius: 8px !important;
+  box-shadow:
+    0 2px 0 #0b1220a6,
+    inset 0 0 0 1px #ffffff10 !important;
+  color: var(--vg-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 键帽里的字：键名用铬黄当"刻字"，动作名用冷灰当"印的小字" */
+#hint kbd b {
+  color: var(--vg-chrome) !important;
+  text-shadow: 0 1px 0 #0b1220cc;
+}
+#hint kbd i {
+  color: var(--vg-cyan) !important;
+  font-style: normal;
+  text-shadow: 0 1px 0 #0b1220cc;
+}
+#hint kbd.down b,
+#hint kbd.down i {
+  color: var(--vg-cream) !important;
+}
+
+/* 屏幕中间那句提示：不再是一块硬边黑板，改成一张亚麻便签 + 铜线 + 手写体 */
+#toast {
+  background:
+    repeating-linear-gradient(45deg, #ffffff06 0 1px, #00000000 1px 3px),
+    linear-gradient(180deg, #1d2c49f5 0%, #101b2ef7 100%) !important;
+  border: 1px solid #c9a22766 !important;
+  border-radius: 8px !important;
+  box-shadow:
+    0 2px 0 #0b1220cc,
+    0 12px 26px #05080da6 !important;
+  color: var(--vg-cream) !important;
+  font-family: var(--vg-brush-cn);
+  letter-spacing: 0.04em;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   主界面左栏重做：标题 + 档案卡 + 今日目标 + 竖排菜单，一条竖线往下走。
+   之前档案卡和今日目标各用一套"米色纸牌"，压在深色墙面上又互相压，
+   现在统一成 DESIGN.md 的亚麻布面 + 铜线，圆角 8，谁也不再盖住谁。
+   ══════════════════════════════════════════════════════════════ */
+#gallery #plaque {
+  left: clamp(18px, 5.2vw, 92px) !important;
+  right: auto !important;
+  transform: none !important;
+  text-align: left !important;
+  width: min(430px, 34vw) !important;
+  max-width: min(430px, 34vw) !important;
+  top: clamp(24px, 7vh, 84px) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#plaque h1 { margin: 0; }
+#plaque .sub { margin: 0 0 4px; }
+
+/* 档案卡：亚麻布面 + 铜线，和 HUD 同语言 */
+#pf-card {
+  position: relative !important;
+  transform: none !important;
+  margin: 6px 0 0 !important;
+  padding: 11px 12px !important;
+  border-radius: 8px !important;
+  background:
+    repeating-linear-gradient(45deg, #ffffff07 0 1px, #00000000 1px 3px),
+    linear-gradient(180deg, #1e2d4b 0%, #121d33 62%, #0e1729 100%) !important;
+  background-blend-mode: normal, normal;
+  box-shadow:
+    0 2px 0 #0b1220cc,
+    0 12px 24px #03061a99,
+    inset 0 0 0 1px #c9a22766 !important;
+  color: var(--vg-cream) !important;
+}
+#pf-card .pf-line b { color: var(--vg-cream); }
+#pf-card #pf-level { color: var(--vg-chrome); }
+#pf-card .pf-sub,
+#pf-card .pf-sub span { color: var(--vg-cyan); }
+#pf-card .pf-stats { color: var(--vg-cyan); }
+#pf-card .pf-stats b { color: var(--vg-cream); }
+#pf-card .pf-delivered { color: var(--vg-cyan); }
+#pf-card .pf-xp { background: #0b1220b3; border-radius: 4px; box-shadow: inset 0 0 0 1px #c9a2273d; }
+#pf-card .pf-xp i { background: linear-gradient(90deg, #b8892a, #e9b93c); }
+#pf-card #pf-avatar {
+  background: radial-gradient(circle at 34% 28%, #2c3e60, #131f34);
+  box-shadow: inset 0 0 0 1px #c9a22780;
+  color: var(--vg-chrome);
+}
+#pf-card #pf-switch {
+  background: transparent;
+  border: 1px solid #c9a22766;
+  border-radius: 4px;
+  color: var(--vg-cyan);
+}
+
+/* 今日目标：同一套亚麻布面，别再是第二张米色纸 */
+#menu-dock #daily {
+  background:
+    repeating-linear-gradient(45deg, #ffffff06 0 1px, #00000000 1px 3px),
+    linear-gradient(180deg, #1b2a45f2 0%, #101b2ef2 100%) !important;
+  background-blend-mode: normal, normal;
+  box-shadow:
+    0 2px 0 #0b1220a6,
+    inset 0 0 0 1px #c9a2274d !important;
+  color: var(--vg-cream) !important;
+  border-radius: 8px !important;
+  padding: 11px 12px 12px;
+  margin: 0 0 12px !important;
+}
+#menu-dock #daily .daily-title { color: var(--vg-chrome) !important; }
+#menu-dock #daily .daily-head { color: var(--vg-cyan) !important; }
+#menu-dock #daily .daily-head b { color: var(--vg-cream) !important; }
+#menu-dock #daily .daily-bar { background: #0b12209e !important; box-shadow: inset 0 0 0 1px #c9a22733; }
+#menu-dock #daily .daily-bar i { background: linear-gradient(90deg, #b8892a, #e9b93c) !important; }
+#menu-dock #daily .daily-row.done .daily-head span { color: #b9d69a !important; }
+#menu-dock #daily .daily-row.done .daily-bar i { background: linear-gradient(90deg, #6f8b3a, #b7c85a) !important; }
