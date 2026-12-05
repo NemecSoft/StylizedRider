@@ -3185,3 +3185,9 @@ html, body, body *{
 #hint kbd b, #hint .hint-key{ font-size: 12px !important; }
 #brief .brief-row, #brief small, #riders small, #scores small{ font-size: 11px !important; }
 #room-pill span, #coords span, #cycle .cy-head{ letter-spacing: .02em !important; font-size: 11px !important; }
+
+/* 左栏一列：由 fitDock() 排序定位（铭牌 → 今日目标 → 菜单），
+   这里把早期"从窗口底部往上顶"的规则关掉，否则两套定位互相打架。 */
+#menu-dock { bottom: auto !important; }
+#menu-dock #daily { left: 0 !important; margin: 0 0 10px !important; }
+#menu-dock #main-menu { margin-top: 0 !important; }

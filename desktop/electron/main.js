@@ -23,7 +23,11 @@ const PORT = Number(arg("port", "8360"));
 const DEBUG_PORT = Number(arg("debug-port", "9231"));
 const FULLSCREEN = process.argv.includes("--fullscreen");
 
-const exeDir = path.resolve(__dirname, "..", "..", "dist", "StarryNightrider-Windows");
+// 开发时用仓库里的 dist；打包后游戏服务跟着 app 进 resources\game，
+// 这样发出去的包不需要用户装 WebView2、也不需要额外的目录结构。
+const exeDir = app.isPackaged
+  ? path.join(process.resourcesPath, "game")
+  : path.resolve(__dirname, "..", "..", "dist", "StarryNightrider-Windows");
 const serverExe = path.join(exeDir, "Nightrider.exe");
 
 let child = null;
@@ -71,8 +75,11 @@ app.commandLine.appendSwitch("remote-debugging-port", String(DEBUG_PORT));
 // 非前台窗口被 Windows 判成 occluded 时 Chromium 会降帧，和 WinForms 那套一样要关掉。
 app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
 
+// 对比测试用：NR_URL 直接指定要打开的地址（比如原作 rebuild 的 8070），此时不自己起服务。
+const TARGET_URL = process.env.NR_URL || `http://127.0.0.1:${PORT}/?debug`;
+
 app.whenReady().then(async () => {
-  await ensureServer();
+  if (!process.env.NR_URL) await ensureServer();
   const win = new BrowserWindow({
     width: Number(process.env.NR_WIDTH || 1904),
     height: Number(process.env.NR_HEIGHT || 1009),
@@ -83,7 +90,7 @@ app.whenReady().then(async () => {
     webPreferences: { backgroundThrottling: false, contextIsolation: true },
   });
   win.setMenuBarVisibility(false);
-  await win.loadURL(`http://127.0.0.1:${PORT}/?debug`);
+  await win.loadURL(TARGET_URL);
   app.on("window-all-closed", () => {
     if (ownsServer) shutdownServer();
     app.quit();

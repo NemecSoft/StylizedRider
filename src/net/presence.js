@@ -1014,19 +1014,20 @@ function nl({
     const az = Number(p.z) + Math.sin(srvH) * srvS * age;
     let moved = false;
 
-    // 朝向：误差大说明两边已经不在同一个转向分支上，直接对齐服务器；
-    // 误差小时平滑吸附，不影响手感。
+    // 朝向：一律用"限速追"的方式吸附，不再一超阈值就直接对齐服务器——
+    // 那一帧玩家看到的是车头"啪"地跳一下，和网络延迟一个观感。
+    const step = Math.min(dt, 0.1);
     const dh = angleDiff(player.heading, srvH);
-    if (Math.abs(dh) > 0.35) {
-      player.heading = srvH;
-      moved = true;
-    } else if (Math.abs(dh) > 0.002) {
-      player.heading += dh * (1 - Math.exp(-Math.min(dt, 0.1) * 14));
+    if (Math.abs(dh) > 0.002) {
+      const maxTurn = step * (Math.abs(dh) > 0.35 ? 9 : 14); // rad/s 上限
+      player.heading += Math.sign(dh) * Math.min(Math.abs(dh), maxTurn);
       moved = true;
     }
-    // 速度：差异过大时直接取服务器的，避免本地油门预测带着朝向一起跑偏。
-    if (Math.abs(Math.abs(player.speed) - srvS) > 6) {
-      player.speed = srvS;
+    // 速度：同样限速追，避免本地油门预测被服务器一把拽回去。
+    const dv = srvS - Math.abs(player.speed);
+    if (Math.abs(dv) > 0.05) {
+      const capped = Math.sign(dv) * Math.min(Math.abs(dv), step * 12);
+      player.speed = (player.speed < 0 ? -1 : 1) * (Math.abs(player.speed) + capped);
       moved = true;
     }
 
@@ -1042,15 +1043,26 @@ function nl({
       player.syncWorld();
       return;
     }
+    // 位置：小误差平滑吸附；中等误差限速追；只有真的被传送（换世界、复活、
+    // 卡了十几秒）才允许硬对齐。原来超过 6 米就直接瞬移，那就是"抽一下"的来源。
     const err = Math.hypot(dx, dz);
-    if (err > 6) {
+    if (err > 25) {
       player.gx = ax;
       player.gz = az;
       moved = true;
     } else if (err > 0.08) {
       const k = 1 - Math.exp(-Math.min(dt, 0.1) * 5);
-      player.gx += dx * k;
-      player.gz += dz * k;
+      let sx = dx * k;
+      let sz = dz * k;
+      // 每帧修正量不超过"本帧该跑距离"的 0.6 倍：追上服务器但不改变玩家读到的速度感。
+      const cap = Math.max(0.12, srvS * Math.min(dt, 0.1) * 0.6);
+      const mag = Math.hypot(sx, sz);
+      if (mag > cap) {
+        sx = (sx / mag) * cap;
+        sz = (sz / mag) * cap;
+      }
+      player.gx += sx;
+      player.gz += sz;
       moved = true;
     }
     if (moved) player.syncWorld();

@@ -804,14 +804,32 @@ function Qu() {
 function fitDock(viewH, wide) {
   const el = Y(`menu-dock`);
   if (!el) return;
-  el.style.transformOrigin = `left bottom`;
-  if (!wide) {
-    el.style.transform = `scale(0.92)`;
-    return;
+  // 左栏是一列：铭牌在上，今日目标 + 菜单接着往下排。
+  // 原来是从窗口底部往上顶，窗口一矮就和铭牌压在一起（骑手档案被菜单盖住）。
+  const plaque = Y(`plaque`);
+  const pr = plaque ? plaque.getBoundingClientRect() : null;
+  el.style.transformOrigin = `left top`;
+  el.style.bottom = `auto`;
+  if (pr) {
+    el.style.left = Math.round(pr.left) + `px`;
+    el.style.width = Math.round(pr.width) + `px`;
   }
+  el.style.transform = `none`;
   const nat = el.offsetHeight || 1;
-  const k = Math.max(0.6, Math.min(1, (viewH * 0.56) / nat));
+  const top = pr ? Math.max(0, Math.round(pr.bottom + 12)) : 0;
+  el.style.top = top + `px`;
+  const avail = Math.max(120, viewH - top - 36);
+  const k = Math.max(0.5, Math.min(1, (avail / nat) * 0.94));
   el.style.transform = k < 0.999 ? `scale(${k.toFixed(3)})` : `none`;
+  if (!wide) el.style.transform = `scale(${Math.min(k, 0.94).toFixed(3)})`;
+  // 字体/图片加载完高度才会定下来，第一遍量到的 nat 偏小；下一帧再量一次。
+  if (!el.__refit) {
+    el.__refit = 1;
+    requestAnimationFrame(() => {
+      el.__refit = 0;
+      fitDock(viewH, wide);
+    });
+  }
 }
 
 /**

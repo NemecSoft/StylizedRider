@@ -33,3 +33,5 @@ desktop/**/obj/
 
 # 临时验证脚本（CDP 截图用，不入库）
 /scripts/tmp-*.mjs
+
+dist-electron/
