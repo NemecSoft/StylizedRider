@@ -654,6 +654,28 @@ const DICT = {
   "Join with code": { cn: "用房间码加入", tw: "用房間碼加入" },
   "Pick a room on the left first.": { cn: "先在左边选一个房间。", tw: "先在左邊選一個房間。" },
   "Open": { cn: "可加入", tw: "可加入" },
+  "How joining works": { cn: "怎么加入", tw: "怎麼加入" },
+  "Room codes are 4–12 characters. The host sends you one; type it here.": {
+    cn: "房间码 4–12 位，房主发给你之后填在这里。",
+    tw: "房間碼 4–12 位，房主發給你之後填在這裡。",
+  },
+  "On the same Wi‑Fi the room shows up in the list on the left — no code needed.": {
+    cn: "连同一个 Wi‑Fi 的话，房间会自己出现在左边列表里，不用码。",
+    tw: "連同一個 Wi‑Fi 的話，房間會自己出現在左邊列表裡，不用碼。",
+  },
+  "16 riders per room, one colour each. The board only shows colours still free.": {
+    cn: "一间房最多 16 位骑手，一人一色；色板只画还空着的颜色。",
+    tw: "一間房最多 16 位騎手，一人一色；色盤只畫還空著的顏色。",
+  },
+  "Before you ride": { cn: "开局之前", tw: "開局之前" },
+  "Every ride starts at night, 22:30. The street grows light orbs; 1000 of them and the sky turns morning.": {
+    cn: "每一局都从夜里 22:30 开始，路上长的是光球；大家攒够 1000 颗，天就亮了。",
+    tw: "每一局都從夜裡 22:30 開始，路上長的是光球；大家攢夠 1000 顆，天就亮了。",
+  },
+  "Public rooms show up on this Wi‑Fi. Turn it off and the room stays off the list with a single seat.": {
+    cn: "公开房间会出现在这片 Wi‑Fi 的列表里；关掉就只有你一个人，也不上列表。",
+    tw: "公開房間會出現在這片 Wi‑Fi 的列表裡；關掉就只有你一個人，也不上列表。",
+  },
 };
 
 /**
@@ -1116,6 +1138,18 @@ const NL = {
   "Behind": "Achter",
   "You are the host. Drag the hour to move the sun for everyone.": "Jij bent de host. Sleep het uur om de zon voor iedereen te verplaatsen.",
   "No room yet: the sun moves on its own, or drag to set it.": "Nog geen kamer: de zon loopt vanzelf, of sleep om hem in te stellen.",  "Open": "Open",
+  "How joining works": "Zo werkt joinen",
+  "Room codes are 4–12 characters. The host sends you one; type it here.":
+    "Kamercodes zijn 4–12 tekens. De host stuurt je er een; vul hem hier in.",
+  "On the same Wi‑Fi the room shows up in the list on the left — no code needed.":
+    "Op hetzelfde Wi‑Fi verschijnt de kamer in de lijst links — geen code nodig.",
+  "16 riders per room, one colour each. The board only shows colours still free.":
+    "16 renners per kamer, ieder een eigen kleur. Het palet toont alleen vrije kleuren.",
+  "Before you ride": "Voor je gaat rijden",
+  "Every ride starts at night, 22:30. The street grows light orbs; 1000 of them and the sky turns morning.":
+    "Elke rit begint om 22:30 in de nacht. De straat laat lichtbollen groeien; bij 1000 wordt de lucht ochtend.",
+  "Public rooms show up on this Wi‑Fi. Turn it off and the room stays off the list with a single seat.":
+    "Openbare kamers staan op dit Wi‑Fi. Zet je het uit, dan blijft de kamer buiten de lijst met één stoel.",
 };
 const CN2KEY = new Map();
 const TW2KEY = new Map();

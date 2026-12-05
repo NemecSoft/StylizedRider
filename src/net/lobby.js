@@ -64,6 +64,14 @@ export function netLobby({
             <button type="button" data-join-code class="primary">Join with code</button>
           </div>
           <p class="lobby-status" data-status></p>
+          <div class="page-tips">
+            <b>How joining works</b>
+            <ul>
+              <li>Room codes are 4–12 characters. The host sends you one; type it here.</li>
+              <li>On the same Wi‑Fi the room shows up in the list on the left — no code needed.</li>
+              <li>16 riders per room, one colour each. The board only shows colours still free.</li>
+            </ul>
+          </div>
         </aside>
       </div>
     </div>

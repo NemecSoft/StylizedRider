@@ -1725,3 +1725,34 @@
   #perf canvas { height: 26px; }
   #perf-text { font-size: 10.5px; line-height: 1.3; }
 }
+
+/* 页面里的说明块：填掉右栏/下栏那块空白，别让整页显得空 */
+.page-tips {
+  margin-top: 22px;
+  padding: 14px 16px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffffb3 0%, #f6e7c9a6 100%);
+  box-shadow: inset 0 0 0 1px #b8912f40;
+  color: #2b3a58;
+}
+.page-tips > b {
+  display: block;
+  font-family: var(--vg-brush-cn);
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: #7a4b12;
+  margin-bottom: 8px;
+}
+.page-tips ul {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.page-tips li {
+  font: 400 12.5px/1.6 var(--vg-brush-cn);
+  color: #35456a;
+  margin-bottom: 6px;
+}
+.page-tips li:last-child { margin-bottom: 0; }
+.lobby-right .page-tips { margin-top: auto; }
