@@ -997,20 +997,16 @@ function nl({
   _.onPhase = (fn) => { phaseCb = typeof fn === "function" ? fn : null; };
 
   /**
-   * 自己的位置和朝向都以服务器为准：本地预测只负责手感，偏差会被拉回权威值。
+   * 自己的位姿以本地物理为准，服务器那份只用来做兜底（跑偏 1.2 m 以上慢漂移、
+   * 被传送时硬对齐）。2026-12 实测：旧版每帧对账会让 57% 的帧都挪 0.8 cm，
+   * 在每帧位移上叠出 32 Hz 的方波，观感就是"网络延迟式的一顿一顿"。
    *
-   * 关键点：**朝向也要对账**。位置是服务器算的，但转向是本地按帧积分出来的，
-   * 两边的 dt（本地变帧率 / 服务器固定 1/30）、撞墙响应、回车道中心都不同，
-   * 长距离飞行或贴墙时两条积分会漂到不同分支。以前只对位置不对朝向，
-   * 漂到 180° 就会出现「人朝着反方向、位置却在往前走」的倒骑现象。
+   * 朝向以前也要对账：位置服务器算、转向本地积分，两边 dt 不同会漂到 180°，
+   * 出现倒骑。现在位置和朝向都归本地，这条问题自然消失。
    */
+  // 默认：本地物理说了算，服务器只做极端兜底。按 F8 可切回"每帧对账"做对照。
+  _.trustLocal = true;
   _.reconcile = (player, dt = 0.016) => {
-    // 调试开关（游戏里按 F8）：关掉之后客户端完全信自己的物理，服务器只记录不纠正。
-    // 用来一眼分辨"卡"是引擎的，还是服务器每帧把玩家位置往它那边拉出来的。
-    if (_.trustLocal) {
-      _.joinSnap = false;
-      return;
-    }
     const p = room?.state?.players?.get?.(room.sessionId);
     if (!p || Number(p.world) !== Number((l().world || 0))) return;
     const age = clamp((Date.now() - Number(p.at || 0)) / 1e3, 0, 0.35);
@@ -1018,11 +1014,40 @@ function nl({
     const srvS = Math.abs(Number(p.speed) || 0);
     const ax = Number(p.x) + Math.cos(srvH) * srvS * age;
     const az = Number(p.z) + Math.sin(srvH) * srvS * age;
+    const step = Math.min(dt, 0.1);
+    const dx = ax - player.gx;
+    const dz = az - player.gz;
+    const err = Math.hypot(dx, dz);
+
+    // 被传送（换世界 / 复活 / 掉线十几秒）才是硬对齐唯一该出现的地方。
+    if (_.joinSnap || err > 25) {
+      _.joinSnap = false;
+      player.gx = ax;
+      player.gz = az;
+      player.heading = srvH;
+      player.speed = srvS;
+      player.vy = 0;
+      player.grounded = true;
+      player.syncWorld();
+      return;
+    }
+
+    // 平时位置/朝向/速度全信本地物理；只有真跑偏超过 1.2 m，才用 0.35 m/s 的慢漂移
+    // 拉回来（一帧最多 6 mm）。实测旧逻辑 57% 的帧都在挪 0.8 cm，单帧看着小，
+    // 但每秒 32 次挪动会在每帧位移上叠出一层方波——那就是"网络延迟式一顿一顿"。
+    if (_.trustLocal) {
+      if (err > 1.2) {
+        const pull = Math.min(err - 1.2, 0.35 * step);
+        player.gx += (dx / err) * pull;
+        player.gz += (dz / err) * pull;
+        player.syncWorld();
+      }
+      return;
+    }
     let moved = false;
 
     // 朝向：一律用"限速追"的方式吸附，不再一超阈值就直接对齐服务器——
     // 那一帧玩家看到的是车头"啪"地跳一下，和网络延迟一个观感。
-    const step = Math.min(dt, 0.1);
     const dh = angleDiff(player.heading, srvH);
     if (Math.abs(dh) > 0.002) {
       const maxTurn = step * (Math.abs(dh) > 0.35 ? 9 : 14); // rad/s 上限
@@ -1037,26 +1062,8 @@ function nl({
       moved = true;
     }
 
-    const dx = ax - player.gx;
-    const dz = az - player.gz;
-    if (_.joinSnap) {
-      _.joinSnap = false;
-      player.gx = ax;
-      player.gz = az;
-      (player.heading = srvH), (player.speed = srvS);
-      player.vy = 0;
-      player.grounded = true;
-      player.syncWorld();
-      return;
-    }
-    // 位置：小误差平滑吸附；中等误差限速追；只有真的被传送（换世界、复活、
-    // 卡了十几秒）才允许硬对齐。原来超过 6 米就直接瞬移，那就是"抽一下"的来源。
-    const err = Math.hypot(dx, dz);
-    if (err > 25) {
-      player.gx = ax;
-      player.gz = az;
-      moved = true;
-    } else if (err > 0.08) {
+    // 位置：小误差平滑吸附；中等误差限速追。真被传送的情况上面已经处理。
+    if (err > 0.08) {
       const k = 1 - Math.exp(-Math.min(dt, 0.1) * 5);
       let sx = dx * k;
       let sz = dz * k;

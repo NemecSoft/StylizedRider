@@ -1283,7 +1283,7 @@ window.addEventListener(`keydown`, (e) => {
   if (e.code !== `F8` || e.repeat) return;
   const on = !Pu.trustLocal;
   Pu.trustLocal = on;
-  _d(on ? `服务器位置修正：关（本地权威，用来对照）` : `服务器位置修正：开`, 2600);
+  _d(on ? `位置以本地为准（默认，推荐）` : `位置每帧对账（对照用，会一顿一顿）`, 2600);
 });
 setMusicMode(`title`);
 
