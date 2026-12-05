@@ -423,8 +423,11 @@ export class MeshBuilder {
   build() {
     const g = new BufferGeometry();
     const n = this.nv;
-    // 诊断：几何里出现 NaN 一定是调用方漏传了常量（原作不会有）
-    const bad = this.pos.subarray(0, n * 3).findIndex((v) => !Number.isFinite(v));
+    // 诊断：几何里出现 NaN 一定是调用方漏传了常量（原作不会有）。
+    // 整条缓冲扫一遍等于每块多花 3~8ms，平时关掉，只有开 __nrDevCheck 才跑。
+    const bad = globalThis.__nrDevCheck
+      ? this.pos.subarray(0, n * 3).findIndex((v) => !Number.isFinite(v))
+      : -1;
     if (bad >= 0) {
       console.warn(`[MeshBuilder] NaN 顶点 #${bad} 共 ${n} 个顶点 kind=${this.kind} seed=${this.seed}`, new Error().stack.split("\n")[2]);
     }

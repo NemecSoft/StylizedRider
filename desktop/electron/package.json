@@ -1,0 +1,13 @@
+{
+  "name": "starry-nightrider-shell",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.js",
+  "description": "Electron shell for Starry Nightrider (JS-only packaging test)",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^45.6.1"
+  }
+}

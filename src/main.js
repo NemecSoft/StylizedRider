@@ -2273,9 +2273,17 @@ function uf(e) {
   const tp2 = performance.now();
   hu.updateMatrixWorld(),
     gu.update(hu);
+  // 帧内两段的细分：世界矩阵同步（updateMatrixWorld 走整棵场景树）与天空更新
+  const tpm1 = performance.now();
+  vu.split = vu.split || {};
+  vu.split.mwu = +(tpm1 - tp2).toFixed(1);
+  vu.split.sky = +(performance.now() - tpm1).toFixed(1);
   let o = Z.state === `title` && Z.titleMix >= 0.999 && !Z.loading;
   // 建块那一帧把 AO 让出去（见 lib/core.js 的 skipAO）；上一帧 GPU 已经超预算时也先让一帧。
   vu.skipAO = chunkMs > 0.5 || Z.loading || (frameParts ? frameParts[2] > 13 : !1);
+  // 深度预通道是整场景的第二趟绘制（1.8M 三角形），建块帧上传已经堵着了，
+  // 这一帧就别再叠一趟——AO 这帧本来就跳过，深度不对也看不出来。
+  vu.skipDepth = chunkMs > 0.5 || Z.loading;
   const gq = gpuBegin();
   Z.blind || vu.render(a || mu, hu, Z.time, o);
   gpuEnd(gq);
@@ -2346,6 +2354,15 @@ function noteStall(dt) {
     fp: frameParts,
     gpu: +gpuMs.toFixed(2),
     pend: ju.pending,
+    built: ju.built,
+    nchunks: ju.chunks ? ju.chunks.size : 0,
+    nqueue: ju.queue ? ju.queue.length : 0,
+    dc: vu.split ? vu.split.calls : 0,
+    dtris: vu.split ? vu.split.tris : 0,
+    dmain: vu.split ? vu.split.main : 0,
+    dpost: vu.split ? vu.split.post : 0,
+    dmwu: vu.split ? vu.split.mwu : 0,
+    dsky: vu.split ? vu.split.sky : 0,
     geo: m.geometries,
     tex: m.textures,
     prog: fu.info.programs ? fu.info.programs.length : 0,

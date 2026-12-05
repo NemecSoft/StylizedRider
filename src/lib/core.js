@@ -2191,12 +2191,20 @@ void main() {
       i.setRenderTarget(this.sceneRT),
         i.clear(!0, !0, !1),
         this.depthMaterial &&
+          !this.skipDepth &&
           (t.layers.set(1),
           (e.overrideMaterial = this.depthMaterial),
           i.render(e, t),
           (e.overrideMaterial = null),
-          t.layers.set(0)),
-        i.render(e, t);
+          t.layers.set(0));
+      // 分段计量：深度预通道、主绘制、后处理各花多少 CPU，以及主绘制到底提交了多少次
+      let _t0 = performance.now();
+      i.render(e, t);
+      let _t1 = performance.now();
+      this.split = this.split || {};
+      this.split.main = +(_t1 - _t0).toFixed(1);
+      this.split.calls = i.info.render.calls;
+      this.split.tris = i.info.render.triangles;
       // 建块帧（显存里刚塞进 12~25 MB 几何）会让这一帧特别重：
       // 这时候跳过 AO 三趟，把 GPU 的时间让给上传和主绘制；
       // 上一帧的 AO 还留在 aoA 里，画面差不出零点几个百分点。
@@ -2235,6 +2243,7 @@ void main() {
           (this.upMat.uniforms.uMix.value = this.bloomRadius),
           this.pass(this.upMat, this.up[e]),
           (s = this.up[e]);
+      this.split && (this.split.post = +(performance.now() - _t1).toFixed(1));
       let c = this.composite.uniforms;
       (c.tBloom.value = this.up[0].texture),
         (c.uNear.value = t.near),

@@ -110,7 +110,7 @@ var bo = 2,
       n.n > 0 &&
         ((o = new Mesh(n.build(), this.glowMat)),
         o.position.copy(i.position),
-        (o.frustumCulled = !1),
+        (o.frustumCulled = !0),
         (o.matrixAutoUpdate = !1),
         o.updateMatrix(),
         (o.renderOrder = 60));
@@ -145,7 +145,7 @@ var bo = 2,
       let r = new Mesh(e.build(), this.paintMat);
       return (
         r.position.set(t, 0, n),
-        (r.frustumCulled = !1),
+        (r.frustumCulled = !0),
         (r.matrixAutoUpdate = !1),
         r.updateMatrix(),
         r.layers.enable(1),
@@ -183,7 +183,7 @@ var bo = 2,
         if (r.nv > 0) {
           let e = new Mesh(r.build(), this.walkerMat);
           e.position.set(i.x, 0, i.z),
-            (e.frustumCulled = !1),
+            (e.frustumCulled = !0),
             (e.matrixAutoUpdate = !1),
             e.updateMatrix(),
             (i.folk = e),
@@ -289,7 +289,9 @@ var bo = 2,
           if (this.chunks.has(e.ci * 65536 + e.cj)) continue;
           this.startJob(e.ci, e.cj);
         }
-        this.stepJob();
+        // 一帧最多提交一块：一块就是 12~25MB 的几何 + 一次显存上传，
+        // 同一帧连交两三块，卡顿会从"50ms 一下"变成"100ms 一大下"。
+        if (this.stepJob()) break;
       } while (performance.now() < t);
       // 分段耗时留给卡顿取证：知道是近景合并还是远景画布在花时间。
       this.lastSplit = [+(n0 - a0).toFixed(2), +(performance.now() - n0).toFixed(2)];

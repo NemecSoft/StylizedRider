@@ -133,7 +133,7 @@ function Fc(t, { onPick: n, onNext: r }) {
       if (u !== baseU || base.width !== Math.round(b * u)) {
         (baseU = u), (base.width = Math.round(b * u)), (base.height = Math.round(b * u)), (baseKey = ``);
       }
-      const wantKey = `${Math.round(r.wx / 0.75)}:${Math.round(r.wz / 0.75)}:${(f / 0.05).toFixed(0)}:${b}:${u}`;
+      const wantKey = `${Math.round(r.wx / 3)}:${Math.round(r.wz / 3)}:${(f / 0.05).toFixed(0)}:${b}:${u}`;
       if (wantKey !== baseKey) {
         baseKey = wantKey;
         const g2 = base.getContext(`2d`);

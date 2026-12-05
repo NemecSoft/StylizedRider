@@ -363,6 +363,7 @@ internal static class Program
         {
             try
             {
+                EnsureWebView2Loader();
                 var debugPort = opt.DebugPort?.ToString(CultureInfo.InvariantCulture)
                     ?? Environment.GetEnvironmentVariable("NIGHTRIDER_WEBVIEW_DEBUG_PORT");
                 // 并排双窗口测试时，Windows 会把非前台窗口标记为 occluded，WebView2 随之
@@ -445,9 +446,13 @@ internal static class Program
             catch (Exception ex)
             {
                 WebLog("init failed: " + ex);
+                var diag = DescribeRuntime();
+                WebLog("init failed / " + diag + " / " + ex);
                 MessageBox.Show(
-                    $"无法创建游戏窗口。\n\n{ex.Message}\n\n" +
-                    "如果系统缺少 Microsoft Edge WebView2 Runtime，请先安装：\n" +
+                    $"无法创建游戏窗口。\n\n{ex.Message}\n\n{diag}\n\n" +
+                    "0x8007000B（格式不正确的程序）通常是 WebView2 运行时位数和程序对不上：\n" +
+                    "装的是 x86 运行时，程序却是 64 位（或反过来）。\n" +
+                    "到这里下对应位数的 Evergreen 运行时装上即可：\n" +
                     "https://developer.microsoft.com/microsoft-edge/webview2/",
                     "Starry Nightrider",
                     MessageBoxButtons.OK,
@@ -615,6 +620,87 @@ internal static class Program
         Path.Combine(            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "StarryNightrider",
             "server.log");
+
+
+    /// <summary>
+    /// WebView2 的本地加载器必须和进程位数一致，否则 P/Invoke 直接抛
+    /// BadImageFormatException（HRESULT 0x8007000B，"试图加载格式不正确的程序"）。
+    /// 老版本的发布包里根目录那份是 x86，拷到别的机器就炸——这里按当前进程位数
+    /// 从 runtimes\win-*\native 里挑一份复制到 exe 旁边，根目录那份是错的也能救回来。
+    /// </summary>
+    private static void EnsureWebView2Loader()
+    {
+        try
+        {
+            var dir = AppDomain.CurrentDomain.BaseDirectory;
+            var rid = Environment.Is64BitProcess
+                ? (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture ==
+                   System.Runtime.InteropServices.Architecture.Arm64 ? "win-arm64" : "win-x64")
+                : "win-x86";
+            var src = Path.Combine(dir, "runtimes", rid, "native", "WebView2Loader.dll");
+            var dst = Path.Combine(dir, "WebView2Loader.dll");
+            var want = PeMachine(src);
+            if (want == 0) { WebLog($"webview2 loader source missing: {src}"); return; }
+            if (PeMachine(dst) == want) return;
+            File.Copy(src, dst, true);
+            WebLog($"webview2 loader replaced with {rid} (machine 0x{want:X4})");
+        }
+        catch (Exception ex)
+        {
+            WebLog("ensure loader failed: " + ex.Message);
+        }
+    }
+
+    /// <summary>读 PE 头的 machine 字段：0x014C=x86，0x8664=x64，0xAA64=arm64；读不到返回 0。</summary>
+    private static int PeMachine(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return 0;
+            using var fs = File.OpenRead(path);
+            using var br = new BinaryReader(fs);
+            fs.Seek(0x3C, SeekOrigin.Begin);
+            var pe = br.ReadInt32();
+            fs.Seek(pe + 4, SeekOrigin.Begin);
+            return br.ReadUInt16();
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>本机 WebView2 运行时到底装了哪个位数：看 EBWebView 下的子目录。</summary>
+    private static string DescribeRuntime()
+    {
+        try
+        {
+            string? version = null;
+            foreach (var hive in new[] { @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+                                         @"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" })
+            {
+                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(hive);
+                if (key?.GetValue("pv") is string pv && pv.Length > 0) { version = pv; break; }
+            }
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                "Microsoft", "EdgeWebView", "Application");
+            var archs = new List<string>();
+            if (version != null)
+            {
+                var eb = Path.Combine(root, version, "EBWebView");
+                foreach (var a in new[] { "x64", "x86", "arm64" })
+                {
+                    if (Directory.Exists(Path.Combine(eb, a))) archs.Add(a);
+                }
+            }
+            var proc = Environment.Is64BitProcess
+                ? (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture ==
+                   System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64")
+                : "x86";
+            return $"系统 {(Environment.Is64BitOperatingSystem ? "64" : "32")} 位 / 本程序 {proc} 位"
+                 + $" / WebView2 运行时 {version ?? "未检测到"}"
+                 + $"，可用组件：{(archs.Count > 0 ? string.Join(",", archs) : "无")}";
+        }
+        catch (Exception ex) { return "运行时信息读取失败：" + ex.Message; }
+    }
 
     private static void WebLog(string message)
     {
