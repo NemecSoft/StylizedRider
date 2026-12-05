@@ -1005,6 +1005,12 @@ function nl({
    * 漂到 180° 就会出现「人朝着反方向、位置却在往前走」的倒骑现象。
    */
   _.reconcile = (player, dt = 0.016) => {
+    // 调试开关（游戏里按 F8）：关掉之后客户端完全信自己的物理，服务器只记录不纠正。
+    // 用来一眼分辨"卡"是引擎的，还是服务器每帧把玩家位置往它那边拉出来的。
+    if (_.trustLocal) {
+      _.joinSnap = false;
+      return;
+    }
     const p = room?.state?.players?.get?.(room.sessionId);
     if (!p || Number(p.world) !== Number((l().world || 0))) return;
     const age = clamp((Date.now() - Number(p.at || 0)) / 1e3, 0, 0.35);

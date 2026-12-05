@@ -1278,6 +1278,13 @@ const unlockAudioOnce = () => {
 };
 window.addEventListener(`pointerdown`, unlockAudioOnce, { once: true, capture: true });
 window.addEventListener(`keydown`, unlockAudioOnce, { once: true, capture: true });
+// F8：开关"服务器位置修正"，用来对照卡顿是不是同步层拉位置拉出来的。
+window.addEventListener(`keydown`, (e) => {
+  if (e.code !== `F8` || e.repeat) return;
+  const on = !Pu.trustLocal;
+  Pu.trustLocal = on;
+  _d(on ? `服务器位置修正：关（本地权威，用来对照）` : `服务器位置修正：开`, 2600);
+});
 setMusicMode(`title`);
 
 var gd = 0;
