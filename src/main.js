@@ -30,6 +30,7 @@ import { al, nl } from "./net/presence.js";
 import { netDebug } from "./net/debug.js";
 import { netInvite } from "./net/invite.js";
 import { netLobby } from "./net/lobby.js";
+import { initMenus } from "./ui/menus.js";
 import { initI18n, tr } from "./i18n.js";
 import { active as activeProfile, syncProfiles, localizeDefaultName, update as updateProfile, addOrbs, addDelivery, addDistance, startRide as startProfileRide } from "./game/profile.js";
 import { SLOTS as RIDER_SLOTS, paintNeutral, cssOf } from "../shared/riderPalette.mjs";
@@ -854,6 +855,8 @@ var nd = 0.15,
   ad = 45;
 // 一次进场只许走一遍：等服务器回执的那 1.x 秒里，玩家再点一次按钮不会开第二局。
 var starting = !1;
+// 大厅（加入房间面板）实例：主菜单那一行「加入游戏」调它的 open()。
+var lobby = null;
 
 function od(opts = {}) {
   if (Z.state !== `title` || Z.loading || starting) return;
@@ -861,32 +864,37 @@ function od(opts = {}) {
   const slot = Number.isInteger(opts.slot) && SLOTS[opts.slot] ? opts.slot : chosenSlot;
   chosenSlot = slot;
   const hue = SLOTS[slot].hue;
-  setHue(hue);
   // 加入房间面板里填的名字：进房就用它，并写回当前档案，HUD 和排行榜一致。
   const wantName = String(opts.name ?? "").replace(/\s+/g, " ").trim().slice(0, 16);
   if (wantName && wantName !== (activeProfile()?.name || "")) {
     updateProfile({ name: wantName });
     Pu.setName?.(wantName);
   }
+  // ── 进场完全由服务器驱动 ──
+  // 点下按钮到服务器答话之前，画里**没有**这辆车：不按本地猜的颜色站着、
+  // 也不按本地猜的坐标出现。颜色、槽位、出生点、朝向全部等服务器回执，
+  // 回执到的那一帧直接落在最终位置上——所以没有"跳一下才接管"这回事。
+  Mu.root.visible = !1;
   let e = Y(`gallery`);
   e.classList.add(`leaving`),
     clearTimeout(ld),
     (ld = setTimeout(() => {
       (Z.state === `dive` || Z.state === `ride`) && e.classList.add(`gone`);
+      // 服务器一直没答话：把画廊放回来，别留一块黑屏。
+      Z.state === `title` && e.classList.remove(`leaving`);
     }, 2100)),
-    X.reset(),
-    (X.auto = !0),
-    (X.autoSpeed = 0),
+    X.auto = !0,
+    X.autoSpeed = 0,
     (profTrackX = 0),
     (profTrackBank = 0),
     (profTrackT = 0),
     startProfileRide(),
-    setMusicMode(`ride`),
-    Hu.snap(X);
-  // Reset the rider before connecting: the server uses the spawn we send, and a
-  // title-screen origin (0,0) can put the room host under the map.
+    setMusicMode(`ride`);
   const entry = Pu.start({
-    mode: opts.mode || `solo`,
+    mode: opts.mode || `create`,
+    // 「公开」关掉＝同一台服务器上的私密房（不上列表、上限 1 人），不是另一个端口。
+    public: opts.public !== false,
+    title: String(opts.title || "").slice(0, 24) || null,
     endpoint: opts.endpoint || null,
     roomId: opts.roomId || null,
     code: opts.code || null,
@@ -905,24 +913,33 @@ function od(opts = {}) {
   const begin = (tip) => {
     if (began) return;
     began = !0;
+    // 闸门放开：这一次进场已经有结论了（成功或失败），下次还能再点。
     starting = !1;
     // 进场计时：服务端回执用了多久、是回执还是超时兜底。调试面板/取证能直接看到。
     try {
       Pu.debug.entry = { ms: Math.round(performance.now() - tEntry), ok: !!tip?.ok, why: tip?.reason || "join" };
     } catch {}
-    if (tip?.ok) {
-      X.placeAt(tip.x, tip.z, tip.heading),
-        (Q.hue = tip.hue),
-        (Q.slot = tip.slot),
-        (Q.tone = tip.tone),
-        (chosenSlot = tip.slot),
-        setHue(tip.hue),
-        syncColorPicker(tip.slot);
-      try {
-        Mu.setColors(riderColors(tip.id || Fu, tip.hue, tip.tone));
-      } catch {}
-      Hu.snap(X);
+    if (!tip?.ok) {
+      // 服务器没答话：门不开。退回画廊、断开这次连接，给一句人话。
+      // 这里**不再**用本地出生点假进场——所有局都由服务器驱动，没有第二套逻辑。
+      e.classList.remove(`leaving`);
+      try { Pu.close(); } catch {}
+      _d(tr(`No answer from the room server. Is the host still running?`), 5200);
+      return;
     }
+    X.placeAt(tip.x, tip.z, tip.heading),
+      (Q.hue = tip.hue),
+      (Q.slot = tip.slot),
+      (Q.tone = tip.tone),
+      (chosenSlot = tip.slot),
+      setHue(tip.hue),
+      syncColorPicker(tip.slot);
+    try {
+      Mu.setColors(riderColors(tip.id || Fu, tip.hue, tip.tone));
+    } catch {}
+    // 先把位置和颜色都摆好，再让车出现：第一帧就是终态。
+    Mu.root.visible = !0;
+    Hu.snap(X);
     (Z.state = `dive`), (Z.diveT = 0), (Z.joined = !1);
     Uu.clear(),
       Gu.start(),
@@ -933,8 +950,8 @@ function od(opts = {}) {
       (Y(`guide-label`).textContent = Wu.target.name);
   };
   entry?.then ? entry.then(begin) : begin(null);
-  // 服务器 1.8 秒还没答话就别让人干等，照本地出生点进场（离线单人也走这条）。
-  setTimeout(() => begin(null), 1800);
+  // 服务器 8 秒还没答话（连不上/房间没了），就按"没答话"处理，不放车进场。
+  setTimeout(() => begin({ ok: !1, reason: "timeout" }), 8200);
 }
 
 var sd = 2.1,
@@ -961,7 +978,26 @@ function ud() {
         (Z.diveT = 8.35);
     }
     (cd.stage = 0), (X.auto = !0), Uu.clear(), (Z.state = `rise`);
+    // 回画廊：车跟着人一起退出画面。下次进场再等服务器回执才出现。
+    Mu.root.visible = !1;
   }
+}
+
+/**
+ * 退出：桌面包里把窗口关掉（关窗=关服，和多台真机一样）；
+ * 浏览器里 window.close() 对"手动打开的标签页"无效，就退一步告诉玩家怎么退。
+ */
+function menuQuit() {
+  try {
+    if (window.chrome?.webview?.postMessage) {
+      window.chrome.webview.postMessage(`nr:quit`);
+      return;
+    }
+  } catch {}
+  try {
+    window.close();
+  } catch {}
+  setTimeout(() => showGalleryNotice(tr(`Close this tab (Ctrl+W) to leave the gallery.`)), 60);
 }
 
 let noticeTimer = 0;
@@ -1052,10 +1088,6 @@ function hd() {
 Y(`finish-yes`).addEventListener(`click`, md),
   Y(`finish-no`).addEventListener(`click`, pd),
   Y(`open-board`).addEventListener(`click`, () => Gd.show(`view`)),
-  Y(`enter`).addEventListener(`click`, () => od({ mode: `solo` })),  du.addEventListener(`click`, () => {
-    Z.state === `title` && od({ mode: `solo` });
-  }),
-  Y(`create-room`).addEventListener(`click`, () => od({ mode: `create` })),
   Y(`btn-gallery`).addEventListener(`click`, ud),
   Y(`room-pill`)?.addEventListener(`click`, async () => {
     const code = Y(`room-code`)?.textContent || ``;
@@ -1099,14 +1131,23 @@ Y(`finish-yes`).addEventListener(`click`, md),
     if (!rows.length) return;
     _d(`${tr(`Goal complete`)} · ${rows.map((r) => r.label).join(` · `)}  +XP`, 4600);
   }),
-  netLobby({
-    joinButton: Y(`join-room`),
-    discoverButton: Y(`discover-room`),
+  (lobby = netLobby({
+    joinButton: null,
+    discoverButton: null,
     onStart: (opts) => od(opts),
     getSlot: () => chosenSlot,
     getHue: () => SLOTS[chosenSlot]?.hue ?? 0,
     getName: () => activeProfile()?.name || ``,
     slots: SLOTS,
+  })),
+  // 竖排主菜单：创建主机（公开/单机 + 颜色）、加入游戏、设置、关于、退出。
+  initMenus({
+    onHost: (o) => od({ mode: `create`, title: o.title, public: o.public, slot: o.slot }),
+    onJoin: () => lobby?.open?.(),
+    onSettings: () => Y(`gallery-settings`)?.click(),
+    onQuit: () => menuQuit(),
+    getName: () => activeProfile()?.name || ``,
+    getSlot: () => chosenSlot,
   }),
   window.addEventListener(`keydown`, (e) => {
     if (isSettingsOpen()) {
@@ -1118,7 +1159,7 @@ Y(`finish-yes`).addEventListener(`click`, md),
       : Gd.open
         ? e.code === `Escape` && (Z.state === `done` ? hd() : Gd.close())
         : (e.code === `Enter` && Z.state === `title`
-            ? od()
+            ? Y(`menu-host`)?.click()
             : e.code === `Enter` && Z.state === `ride` && $.finishT > 0 && md(),
           e.code === `Escape` && (Z.state === `ride` && $.finishT > 0 ? pd() : ud()));
   });
@@ -2333,3 +2374,4 @@ if (new URLSearchParams(location.search).has(`debug`))
   window.__nr = { Pu, X, Q, game: Z, room: Pu.debug, Mu, Wu, vu, fu, pu, gu, ju, tr, refreshColors: refreshColorPanel, pickSlot: pickRiderSlot };
 
 export { cu, Y, lu, uu, du, fu, pu, mu, hu, gu, _u, vu, yu, bu, xu, wu, Eu, Du, Ou, ku, Au, ju, X, Mu, Nu, Pu, Fu, Iu, Lu, Ru, zu, Bu, Vu, Hu, Uu, Wu, Gu, Ku, qu, Ju, Z, Yu, Xu, Zu, Qu, $u, ed, td, nd, rd, id, ad, od, sd, cd, ld, ud, dd, fd, pd, md, hd, gd, _d, Q, $, vd, yd, bd, xd, Sd, Cd, wd, Td, Ed, Dd, Od, kd, Ad, jd, Md, Nd, Pd, Fd, Id, Ld, Rd, zd, Bd, Vd, Hd, Ud, Wd, Gd, Kd, qd, Jd, Yd, Xd, Zd, Qd, $d, ef, tf, nf, rf, af, of, sf, cf, lf, uf, df, pf };
+

@@ -113,12 +113,17 @@ export class NightRoom extends Room {
     rooms.add(this);
     this.setState(new NightState());
     this.roomCode = makeCode();
-    this.roomMode = options?.solo ? "solo" : "multi";
-    this.roomVisible = !options?.solo;
+    // 公开/私密：不是"另一个端口、另一个程序"，就是同一个房间里两项参数的区别。
+    //   public=true  → 房里最多 16 人，房间出现在局域网的房间列表上；
+    //   public=false → 上限 1 人、不上列表，别人看不到也进不来（这就是"单机"）。
+    // 无论哪种，物理、昼夜、光球全都在这台服务器上算，客户端只负责画。
+    const isPublic = options?.public !== false && !options?.solo;
+    this.roomMode = isPublic ? "multi" : "solo";
+    this.roomVisible = isPublic;
     this.displayName = cleanName(options?.title) || `${cleanName(options?.name) || "rider"}'s room`;
     this.hostName = cleanName(options?.name) || "rider";
     this.createdAt = Date.now();
-    this.maxClients = options?.solo ? 1 : MAX_CLIENTS;
+    this.maxClients = isPublic ? MAX_CLIENTS : 1;
     this.state.startedAt = this.createdAt;
     this.state.code = this.roomCode;
     this.state.mode = this.roomMode;

@@ -400,6 +400,12 @@ internal static class Program
                                 form.BeginInvoke(new Action(() => ApplyDisplay(mode)));
                             }
                         }
+                        // 主菜单的「退出」：关窗口。窗口一关，房主那台服务器也跟着走
+                        // （和多台真机一样，主机没了这局就没了）。
+                        else if (msg == "nr:quit")
+                        {
+                            form.BeginInvoke(new Action(() => form.Close()));
+                        }
                     }
                     catch (Exception ex)
                     {

@@ -73,16 +73,28 @@
           </div>
           <button id="pf-switch" type="button">Profiles</button>
         </div>
-        <div id="color-pick">
-          <span id="color-label">Rider colour</span>
-          <div id="swatches" role="radiogroup" aria-labelledby="color-label"></div>
-        </div>
-        <div class="menu-row">
-          <button id="enter" type="button">Solo ride</button>
-          <button id="create-room" type="button" class="menu-button">Create room</button>
-          <button id="join-room" type="button" class="menu-button">Join room</button>
-          <button id="discover-room" type="button" class="menu-button">LAN rooms</button>
-        </div>
+        <!--
+          主菜单：现代游戏的竖排列表。
+          每一行都是"主标题 + 一行小字"，不用一排胶囊按钮——竖排的视线是往下走的，
+          玩家不用在四五个横着的按钮之间找。
+        -->
+        <nav id="main-menu" aria-label="Main menu">
+          <button type="button" class="mm-item" id="menu-host" data-menu="host">
+            <span class="mm-main">Create game</span><span class="mm-sub">Host a ride in this painting</span>
+          </button>
+          <button type="button" class="mm-item" id="menu-join" data-menu="join">
+            <span class="mm-main">Join game</span><span class="mm-sub">Pick a room on this Wi‑Fi</span>
+          </button>
+          <button type="button" class="mm-item" id="menu-settings" data-menu="settings">
+            <span class="mm-main">Settings</span><span class="mm-sub">Display, sound, colour, language</span>
+          </button>
+          <button type="button" class="mm-item" id="menu-about" data-menu="about">
+            <span class="mm-main">About</span><span class="mm-sub">The painting, the controls, the credits</span>
+          </button>
+          <button type="button" class="mm-item" id="menu-quit" data-menu="quit">
+            <span class="mm-main">Quit</span><span class="mm-sub">Leave the gallery</span>
+          </button>
+        </nav>
         <div class="menu-links">
           <button id="open-board" type="button">Star leaderboard</button>
           <button id="open-invite" type="button">Ride with friends</button>
@@ -299,7 +311,65 @@
       </div>
     </div>
 
+    <!--
+      创建主机：所有局都是联机局，都由服务器驱动。
+      「公开」关掉就是单机——不是换端口、不是另起进程，而是同一个服务器上
+      开一个不上列表、上限 1 人的房间：别人看不到、进不来，你一个人骑。
+    -->
+    <div id="host-panel" class="panel-modal hidden">
+      <div class="panel-sheet">
+        <header>
+          <h2>Create a room</h2>
+          <button id="host-close" type="button" title="Close">×</button>
+        </header>
+        <label class="fld">
+          <span>Room name</span>
+          <input id="host-title" maxlength="24" spellcheck="false" autocomplete="off" />
+        </label>
+        <label class="chk" for="host-public">
+          <input id="host-public" type="checkbox" checked />
+          <span>Public room</span>
+        </label>
+        <p class="note" id="host-public-note"></p>
+        <div class="colors-block">
+          <div class="colors-head"><span>Rider colour</span><b id="host-color-count"></b></div>
+          <div id="color-pick">
+            <span id="color-label" class="hidden">Rider colour</span>
+            <div id="swatches" role="radiogroup" aria-labelledby="color-label"></div>
+          </div>
+          <p class="note" id="host-color-note"></p>
+        </div>
+        <div class="panel-actions">
+          <button id="host-start" type="button" class="primary">Start riding</button>
+          <button id="host-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 关于：这张画、操作、以及用到的开源件 -->
+    <div id="about-panel" class="panel-modal hidden">
+      <div class="panel-sheet about-sheet">
+        <header>
+          <h2>About</h2>
+          <button id="about-close" type="button" title="Close">×</button>
+        </header>
+        <p class="about-lead">A bicycle ride through The Starry Night, painted by Vincent van Gogh in 1889.</p>
+        <p class="about-p">Every rider in a room shares one sky. Sunflowers grow on the road by day, orbs by night; the whole room fills one pool, and the pool turns the hours. Ride what you gather into the steeple and climb the star list.</p>
+        <h3>Controls</h3>
+        <ul class="about-keys">
+          <li><kbd>W</kbd> pedal &nbsp; <kbd>S</kbd> brake &nbsp; <kbd>A</kbd><kbd>D</kbd> steer</li>
+          <li><kbd>E</kbd> trick &nbsp; <kbd>Space</kbd> leap (tap three times to fly)</li>
+          <li><kbd>F</kbd> walk &nbsp; <kbd>R</kbd> talk &nbsp; <kbd>T</kbd> theater &nbsp; <kbd>Enter</kbd> chat</li>
+        </ul>
+        <h3>Made with</h3>
+        <p class="about-p about-en">three.js r160 (MIT) for the painting · Colyseus 0.18 (MIT) for the room server · Ma Shan Zheng &amp; Caveat (SIL OFL 1.1) for the handwritten labels. The UI plates are drawn by a script, not downloaded.</p>
+        <p class="about-foot"><span id="about-version">v1.0</span> · NemecSoft</p>
+        <div class="panel-actions"><button id="about-ok" type="button" class="primary">Back to the gallery</button></div>
+      </div>
+    </div>
+
     <!-- 设置：显示模式、背景音乐、四语切换 -->
+
     <div id="settings" class="hidden">
       <div class="settings-card">
         <header><h2>Settings</h2><button id="settings-close" type="button" title="Close">×</button></header>
@@ -377,3 +447,4 @@
     <div id="fatal" class="hidden"></div>
   </body>
 </html>
+

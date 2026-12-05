@@ -356,10 +356,20 @@ function nl({
     const spawn = O ? [O.gx, O.gz, O.y, O.heading, Number(l().world) || 0] : [0, 0, 0, 0, 0];
     const name = String(myName || "rider").slice(0, 16);
     const r = new Client(_.debug.endpoint);
-    const options = { name, spawn, slot: join.slot ?? null, hue: join.hue, tone: join.tone ?? null };
+    const options = {
+      name,
+      spawn,
+      slot: join.slot ?? null,
+      hue: join.hue,
+      tone: join.tone ?? null,
+      // 服务器据此决定这个房间上不上列表、上限几人：
+      // 公开＝局域网可见、最多 16 人；不公开＝私密房、上限 1 人（"单机"）。
+      public: join.public !== false,
+      title: join.title || `${name}'s room`,
+    };
     let request;
     if (join.mode === "create" || join.mode === "solo") {
-      request = r.create(ROOM, { ...options, solo: join.mode === "solo", title: `${name}'s room` });
+      request = r.create(ROOM, { ...options, solo: join.mode === "solo" || join.public === false });
     } else if (join.mode === "join" && join.roomId) {
       request = r.joinById(join.roomId, options);
     } else {
@@ -899,8 +909,11 @@ function nl({
       }
     }
 
-    if (room) {
-      const n = room.state.players.size;
+    // room 存在但 state 还没到（刚 join/刚 leave 的那一刻）是正常的，
+    // 这里要挡一下：以前直接读 room.state.players.size 会抛异常，整帧就不走了。
+    const state = room?.state;
+    if (state?.players) {
+      const n = state.players.size;
       if (n !== _.count) { _.count = n; (_.onCount || c)?.(n); }
       boardT -= dt;
       if (boardT <= 0) { boardT = 0.25; buildBoard(); }
@@ -1122,7 +1135,10 @@ function nl({
     readySettle = [];
     const entry = armEntry();
     join = {
-      mode: opts.mode || "solo",
+      mode: opts.mode || "create",
+      // 「公开」关掉＝同一台服务器上的私密房（不上列表、上限 1 人），端口不换。
+      public: opts.public !== false,
+      title: String(opts.title || "").replace(/\s+/g, " ").trim().slice(0, 24) || null,
       endpoint: opts.endpoint || null,
       roomId: opts.roomId || null,
       code: opts.code || null,

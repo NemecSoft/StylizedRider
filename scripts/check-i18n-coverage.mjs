@@ -28,6 +28,7 @@ const EXEMPT = new Set([
   "Pool 0",
   "Server-authoritative position, spawn = (0, 0), north = +Y, east = +X, Z = height above ground",
   "Starry Nightrider", // 品牌名：英/荷保持原文，只有中文翻
+  "· NemecSoft", // 署名，和品牌名同理
   "chat", // 荷兰语同形词
   "Enter", // 荷兰语同形词
   "theater", // 荷兰语同形词

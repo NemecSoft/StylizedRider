@@ -42,7 +42,9 @@ console.log("boot:", await A.ev(`!!window.__nr`), await B.ev(`!!window.__nr`));
 await A.ev(`window.__nr.pickSlot(0)`);
 await B.ev(`window.__nr.pickSlot(0)`);
 
-await A.ev(`document.querySelector('#create-room')?.click()`);
+await A.ev(`document.getElementById('menu-host').click()`);
+await sleep(500);
+await A.ev(`document.getElementById('host-start').click()`);
 let code = "";
 for (let i = 0; i < 40; i++) { code = await A.ev(`window.__nr?.Pu?.roomCode || ''`); if (code) break; await sleep(150); }
 console.log("code:", code);
@@ -56,8 +58,8 @@ await sleep(1500);
 // probe 会重绘面板，填过的房间码可能被清掉，点加入前再补一次
 await B.ev(fillCode(code));
 await sleep(400);
-console.log("join enabled:", await B.ev(`(() => { const b = document.querySelector('[data-join]'); return b ? (b.disabled ? 'disabled' : 'ok') : 'missing'; })()`));
-await B.ev(`document.querySelector('[data-join]')?.click()`);
+console.log("join enabled:", await B.ev(`(() => { const b = document.querySelector('[data-join-code]'); return b ? (b.disabled ? 'disabled' : 'ok') : 'missing'; })()`));
+await B.ev(`document.querySelector('[data-join-code]')?.click()`);
 
 const rowsB = [];
 for (let i = 0; i < 120; i++) { const s = await B.ev(probe); if (s && s !== "0") rowsB.push(JSON.parse(s)); await sleep(80); }
@@ -70,10 +72,15 @@ for (const o of rowsB) {
   }
   prev = o;
 }
-const combos = [...new Set(rowsB.map((o) => `${o.slot}/${o.hue}/${o.tone}`))];
-console.log("B 全程 显示组合:", combos.join(" | "), combos.length === 1 ? "（首帧即终态）" : "（发生过变化 ✗）");
+// 加入前那几帧（title）本地选择器里还是"想坐的槽位"，车根本没出现在画里，
+// 所以判据只看车出现之后的帧：dive / ride。
+const rode = rowsB.filter((o) => o.st === "dive" || o.st === "ride");
+const combos = [...new Set(rode.map((o) => `${o.slot}/${o.hue}/${o.tone}`))];
+console.log("B 车出现后的显示组合:", combos.join(" | "), combos.length === 1 ? "（首帧即终态 ✓）" : "（发生过变化 ✗）");
 console.log("A me:", await A.ev(`JSON.stringify(window.__nr.Pu.me)`));
 console.log("B me:", await B.ev(`JSON.stringify(window.__nr.Pu.me)`));
 console.log("B entry:", await B.ev(`JSON.stringify(window.__nr.Pu.debug.entry)`));
 A.ws.close(); B.ws.close();
 process.exit(0);
+
+

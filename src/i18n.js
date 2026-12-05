@@ -62,6 +62,7 @@ const DICT = {
   Join: { cn: "加入", tw: "加入" },
   "Scan LAN again": { cn: "重新扫描局域网", tw: "重新掃描區域網路" },
   "Scanning the LAN…": { cn: "正在扫描局域网…", tw: "正在掃描區域網路…" },
+  "Scanning the Wi‑Fi…": { cn: "正在扫描这片 Wi‑Fi…", tw: "正在掃描這片 Wi‑Fi…" },
   "Rooms found on this Wi-Fi.": { cn: "在这片 Wi-Fi 下找到了房间。", tw: "在這片 Wi-Fi 下找到了房間。" },
   "No rooms found on this Wi-Fi yet.": {
     cn: "这个 Wi‑Fi 下还没有房间。",
@@ -610,6 +611,43 @@ const DICT = {
   "I dream my painting first, you know. And then I paint my dream.": { cn: "我先梦见我的画，然后画我的梦。", tw: "我先夢見我的畫，然後畫我的夢。" },
   "Nobody buys them. No matter. The work is the thing.": { cn: "没人买。没关系。作品本身才重要。", tw: "沒人買。沒關係。作品本身才重要。" },
   "You ride through it just as I paint it, all swirl and hurry. Good. Good!": { cn: "你骑过它的样子就像我画它，旋转又匆忙。好，好！", tw: "你騎過它的樣子就像我畫它，旋轉又匆忙。好，好！" },
+
+  // ---- 竖排主菜单 / 创建主机 / 关于 ----
+  "Create game": { cn: "创建主机", tw: "建立主機" },
+  "Host a ride in this painting": { cn: "在这幅画里开一局", tw: "在這幅畫裡開一局" },
+  "Join game": { cn: "加入游戏", tw: "加入遊戲" },
+  "Pick a room on this Wi‑Fi": { cn: "挑一个这片 Wi‑Fi 下的房间", tw: "挑一個這片 Wi‑Fi 下的房間" },
+  "Display, sound, colour, language": { cn: "画面、声音、颜色、语言", tw: "畫面、聲音、顏色、語言" },
+  "About": { cn: "关于", tw: "關於" },
+  "The painting, the controls, the credits": { cn: "这幅画、操作方式、以及致谢", tw: "這幅畫、操作方式、以及致謝" },
+  "Quit": { cn: "退出", tw: "退出" },
+  "Leave the gallery": { cn: "离开画廊", tw: "離開畫廊" },
+  "Create a room": { cn: "开一局", tw: "開一局" },
+  "Room name": { cn: "房间名", tw: "房間名" },
+  "Public room": { cn: "公开房间", tw: "公開房間" },
+  "Public: this room shows up on the Wi‑Fi list and takes up to 16 riders.": { cn: "公开：房间会出现在局域网的房间列表里，最多 16 位骑手。", tw: "公開：房間會出現在區域網路的房間列表裡，最多 16 位騎手。" },
+  "Private: this room is not listed and only you can join — a solo ride that still runs on the server.": { cn: "不公开：房间不上列表，只有你能进——还是同一台服务器带着你一个人骑。", tw: "不公開：房間不上列表，只有你能進——還是同一台伺服器帶著你一個人騎。" },
+  "A colour someone already wears in a public room belongs to them. The server decides when you walk in.": { cn: "公开房间里已经被别人穿上的颜色归他；你进门那一刻由服务器裁决。", tw: "公開房間裡已經被別人穿上的顏色歸他；你進門那一刻由伺服器裁決。" },
+  "Start riding": { cn: "开始骑行", tw: "開始騎行" },
+  "Cancel": { cn: "取消", tw: "取消" },
+  "Back to the gallery": { cn: "回到画廊", tw: "回到畫廊" },
+  "Controls": { cn: "操作", tw: "操作" },
+  "steer": { cn: "转向", tw: "轉向" },
+  "leap (tap three times to fly)": { cn: "起跳（连按三次会飞）", tw: "起跳（連按三次會飛）" },
+  "Made with": { cn: "用了这些", tw: "用了這些" },
+  "Main menu": { cn: "主菜单", tw: "主選單" },
+  "A bicycle ride through The Starry Night, painted by Vincent van Gogh in 1889.": { cn: "一场骑着自行车穿过《星月夜》的旅行——梵高 1889 年画的这幅画。", tw: "一場騎著自行車穿過《星月夜》的旅行——梵谷 1889 年畫的這幅畫。" },
+  "Every rider in a room shares one sky. Sunflowers grow on the road by day, orbs by night; the whole room fills one pool, and the pool turns the hours. Ride what you gather into the steeple and climb the star list.": { cn: "一个房间里的人共用一片天。白天路上长向日葵，夜里长光球；全房间一起攒一个池子，池子推动天时。把你采到的东西送进尖顶，星星榜上就会往上爬。", tw: "一個房間裡的人共用一片天。白天路上長向日葵，夜裡長光球；全房間一起攢一個池子，池子推動天時。把你採到的東西送進尖頂，星星榜上就會往上爬。" },
+  "No answer from the room server. Is the host still running?": { cn: "房间服务器没有应答。主机还开着吗？", tw: "房間伺服器沒有回應。主機還開著嗎？" },
+  "Close this tab (Ctrl+W) to leave the gallery.": { cn: "关掉这个标签页（Ctrl+W）就离开画廊。", tw: "關掉這個分頁（Ctrl+W）就離開畫廊。" },
+
+  // ---- 加入游戏（两栏） ----
+  "Rooms on this Wi‑Fi": { cn: "这片 Wi‑Fi 下的房间", tw: "這片 Wi‑Fi 下的房間" },
+  "Refresh": { cn: "刷新", tw: "重新整理" },
+  "Join selected room": { cn: "加入所选房间", tw: "加入所選房間" },
+  "Join with code": { cn: "用房间码加入", tw: "用房間碼加入" },
+  "Pick a room on the left first.": { cn: "先在左边选一个房间。", tw: "先在左邊選一個房間。" },
+  "Open": { cn: "可加入", tw: "可加入" },
 };
 
 /**
@@ -633,6 +671,7 @@ const NL = {
   Join: "Joinen",
   "Scan LAN again": "LAN opnieuw scannen",
   "Scanning the LAN…": "LAN wordt gescand…",
+  "Scanning the Wi‑Fi…": "Deze Wi‑Fi wordt gescand…",
   "Rooms found on this Wi-Fi.": "Kamers op dit Wi-Fi-netwerk.",
   "No rooms found on this Wi-Fi yet.": "Nog geen kamers op dit Wi-Fi-netwerk.",
   "Local server is not running.": "Lokale server draait niet.",
@@ -1030,6 +1069,43 @@ const NL = {
   "I dream my painting first, you know. And then I paint my dream.": "Ik droom mijn schilderij eerst, weet je. En dan schilder ik mijn droom.",
   "Nobody buys them. No matter. The work is the thing.": "Niemand koopt ze. Geen probleem. Het werk is het ding.",
   "You ride through it just as I paint it, all swirl and hurry. Good. Good!": "Je rijd erdoorheen net als ik het schilder, vol werveling en haast. Goed. Goed!",
+
+  // ---- hoofdmenu / kamer maken / over ----
+  "Create game": "Spel maken",
+  "Host a ride in this painting": "Open een rit in dit schilderij",
+  "Join game": "Spel joinen",
+  "Pick a room on this Wi‑Fi": "Kies een kamer op deze Wi‑Fi",
+  "Display, sound, colour, language": "Beeld, geluid, kleur, taal",
+  "About": "Over",
+  "The painting, the controls, the credits": "Het schilderij, de besturing, de credits",
+  "Quit": "Afsluiten",
+  "Leave the gallery": "De galerij verlaten",
+  "Create a room": "Een kamer maken",
+  "Room name": "Kamernaam",
+  "Public room": "Openbare kamer",
+  "Public: this room shows up on the Wi‑Fi list and takes up to 16 riders.": "Openbaar: deze kamer staat in de Wi‑Fi-lijst en heeft plaats voor 16 renners.",
+  "Private: this room is not listed and only you can join — a solo ride that still runs on the server.": "Privé: deze kamer staat niet in de lijst en alleen jij kunt meedoen — een solo rit die nog steeds op de server draait.",
+  "A colour someone already wears in a public room belongs to them. The server decides when you walk in.": "Een kleur die iemand in een openbare kamer al draagt, is van hem. De server beslist wanneer je binnenkomt.",
+  "Start riding": "Begin met rijden",
+  "Cancel": "Annuleren",
+  "Back to the gallery": "Terug naar de galerij",
+  "Controls": "Besturing",
+  "steer": "sturen",
+  "leap (tap three times to fly)": "sprong (drie keer tikken om te vliegen)",
+  "Made with": "Gemaakt met",
+  "Main menu": "Hoofdmenu",
+  "A bicycle ride through The Starry Night, painted by Vincent van Gogh in 1889.": "Een fietstocht door De sterrennacht, in 1889 geschilderd door Vincent van Gogh.",
+  "Every rider in a room shares one sky. Sunflowers grow on the road by day, orbs by night; the whole room fills one pool, and the pool turns the hours. Ride what you gather into the steeple and climb the star list.": "Iedere renner in een kamer deelt één hemel. Overdag groeien er zonnebloemen langs de weg, 's nachts bollen; de hele kamer vult één pool en die pool draait de uren. Breng wat je verzamelt naar de torenspits en klim op de sterrenlijst.",
+  "No answer from the room server. Is the host still running?": "Geen antwoord van de kamerserver. Draait de host nog?",
+  "Close this tab (Ctrl+W) to leave the gallery.": "Sluit dit tabblad (Ctrl+W) om de galerij te verlaten.",
+  "Rooms on this Wi‑Fi": "Kamers op deze Wi‑Fi",
+  "Refresh": "Vernieuwen",
+  "Join selected room": "Deelnemen aan gekozen kamer",
+  "Join with code": "Deelnemen met code",
+  "Pick a room on the left first.": "Kies eerst een kamer aan de linkerkant.",
+  "Behind": "Achter",
+  "You are the host. Drag the hour to move the sun for everyone.": "Jij bent de host. Sleep het uur om de zon voor iedereen te verplaatsen.",
+  "No room yet: the sun moves on its own, or drag to set it.": "Nog geen kamer: de zon loopt vanzelf, of sleep om hem in te stellen.",  "Open": "Open",
 };
 const CN2KEY = new Map();
 const TW2KEY = new Map();
@@ -1393,3 +1469,6 @@ export function initI18n() {
 }
 
 export { LANGS };
+
+
+

@@ -1,12 +1,12 @@
 /**
- * 主界面大厅：加入房间 / 局域网自动发现。
- * 创建房间和单机由 main.js 直接开始；这里只负责需要选房间的那一步。
+ * 大厅：加入游戏（两栏）——左边房间列表，右边房间码。
  *
- * 加入房间这一步是玩家进游戏前的最后一道门，所以按正式流程做完整：
- *   1. 写自己的骑手名字（进房就用这个名字，同时写回档案）；
- *   2. 选颜色 —— 只列出**这个房间还空着**的颜色槽位（16 色，1 人房里剩 15 种，
- *      2 人房剩 14 种……），已经被别人穿上的颜色直接置灰不可选；
- *   3. 房间满 16 人时明确提示“服务器已满”，加入按钮不可用。
+ * 布局照现代游戏的做法：
+ *   · 左边大块：这个 Wi‑Fi 下正在开的房间，一行一个，底下是「加入所选房间」；
+ *   · 右边小块：手输房间码 + 骑手名 + 空闲颜色，底下是「用房间码加入」。
+ *
+ * 颜色只列**这个房间还空着**的：16 色、1 人房剩 15 种，2 人房剩 14 种……
+ * 一个都不剩就说明服务器满了，加入按钮直接不可用。
  */
 import { tr } from "../i18n.js";
 import { paintNeutral } from "../../shared/riderPalette.mjs";
@@ -29,32 +29,42 @@ export function netLobby({
   panel.innerHTML = `
     <div class="lobby-card">
       <header>
-        <h2 data-title>Join a room</h2>
+        <h2 data-title>Join game</h2>
         <button type="button" data-close title="Close">×</button>
       </header>
-      <div class="lobby-body">
-        <label class="lobby-code">
-          <span>Room code</span>
-          <input data-code maxlength="6" autocomplete="off" spellcheck="false" placeholder="ABCD12" />
-        </label>
-        <label class="lobby-code lobby-name">
-          <span>Rider name</span>
-          <input data-name maxlength="16" autocomplete="off" spellcheck="false" />
-        </label>
-        <div class="lobby-colors">
-          <div class="lobby-colors-head">
-            <span data-colors-title>Free colours</span>
-            <b data-colors-count></b>
+      <div class="lobby-grid">
+        <section class="lobby-left">
+          <div class="lobby-list-head">
+            <span>Rooms on this Wi‑Fi</span>
+            <button type="button" data-scan>Refresh</button>
           </div>
-          <div class="color-grid lobby-swatches" data-swatches></div>
-          <p class="lobby-colors-note" data-colors-note></p>
-        </div>
-        <div class="lobby-actions">
-          <button type="button" data-join class="primary">Join</button>
-          <button type="button" data-scan>Scan LAN again</button>
-        </div>
-        <p class="lobby-status" data-status></p>
-        <ul class="lobby-rooms" data-rooms></ul>
+          <ul class="lobby-rooms" data-rooms></ul>
+          <div class="lobby-actions">
+            <button type="button" data-join class="primary">Join selected room</button>
+          </div>
+        </section>
+        <aside class="lobby-right">
+          <label class="lobby-code">
+            <span>Room code</span>
+            <input data-code maxlength="6" autocomplete="off" spellcheck="false" placeholder="ABCD12" />
+          </label>
+          <label class="lobby-code lobby-name">
+            <span>Rider name</span>
+            <input data-name maxlength="16" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="lobby-colors">
+            <div class="lobby-colors-head">
+              <span>Free colours</span>
+              <b data-colors-count></b>
+            </div>
+            <div class="color-grid lobby-swatches" data-swatches></div>
+            <p class="lobby-colors-note" data-colors-note></p>
+          </div>
+          <div class="lobby-actions">
+            <button type="button" data-join-code class="primary">Join with code</button>
+          </div>
+          <p class="lobby-status" data-status></p>
+        </aside>
       </div>
     </div>
   `;
@@ -65,12 +75,13 @@ export function netLobby({
   let timer = 0;
   let rooms = [];
   let busy = false;
+  /** 列表里选中的房间（没有就按右边手输的房间码走）。 */
+  let chosen = null;
   /** 当前选中的颜色槽位：默认沿用自己档案里的颜色。 */
   let picked = Number(getSlot?.() ?? 0) || 0;
   /** 这个房间已经被占用的槽位；null 表示还没查（房间码不完整）。 */
   let taken = null;
   let full = false;
-  /** 这个房间的上限人数（多人房 16，单机房 1），用于“满了”的文案。 */
   let roomMax = SLOT_TOTAL(slots);
   let probeSeq = 0;
   let probeTimer = 0;
@@ -90,11 +101,16 @@ export function netLobby({
     return -1;
   }
 
+  /** 只画空着的颜色：有人穿着的直接不出现，而不是画一个灰点占位。 */
   function renderColors() {
     const wrap = q("[data-swatches]");
     const list = slotList();
     wrap.textContent = "";
-    for (let i = 0; i < list.length; i++) {
+    const free = [];
+    for (let i = 0; i < list.length; i++) if (isFree(i)) free.push(i);
+    if (taken && !free.includes(picked) && free.length) picked = free[0];
+
+    for (const i of free) {
       const s = list[i];
       const b = document.createElement("button");
       b.type = "button";
@@ -103,18 +119,10 @@ export function netLobby({
       b.style.setProperty("--hue", String(s.hue));
       b.style.setProperty("--lit", s.tone ? "63%" : "44%");
       paintNeutral(b, s.tone);
-      const free = isFree(i);
-      if (!free) {
-        b.disabled = true;
-        b.classList.add("taken");
-        b.title = tr("Taken by another rider");
-      } else {
-        b.title = tr("Pick this colour");
-      }
+      b.title = tr("Pick this colour");
       b.classList.toggle("on", i === picked);
       b.setAttribute("aria-checked", i === picked ? "true" : "false");
       b.addEventListener("click", () => {
-        if (!isFree(i)) return;
         picked = i;
         renderColors();
       });
@@ -125,19 +133,20 @@ export function netLobby({
     const left = taken ? Math.max(0, total - taken.length) : total;
     q("[data-colors-count]").textContent = `${left} / ${total}`;
     const note = q("[data-colors-note]");
-    const joinBtn = q("[data-join]");
+    const codeBtn = q("[data-join-code]");
+    const listBtn = q("[data-join]");
+    const blocked = (taken !== null && (full || left === 0));
     if (taken === null) {
       note.textContent = tr("Enter a room code to see which colours are still free.");
-      joinBtn.disabled = false;
-    } else if (full || left === 0) {
+    } else if (blocked) {
       note.textContent = tr("This server is full ({max}/{max}). Try another room.").replaceAll("{max}", String(roomMax));
-      joinBtn.disabled = true;
     } else {
       note.textContent = tr("{n} of {max} colours still free in this room.")
         .replace("{n}", String(left))
         .replaceAll("{max}", String(roomMax));
-      joinBtn.disabled = false;
     }
+    if (codeBtn) codeBtn.disabled = blocked;
+    if (listBtn) listBtn.disabled = !!chosen && blocked;
   }
 
   /** 查这个房间现在还剩哪些颜色；房间码不完整时按“都空着”显示。 */
@@ -176,8 +185,18 @@ export function netLobby({
 
   const scheduleProbe = () => {
     clearTimeout(probeTimer);
-    probeTimer = setTimeout(() => probe(CLEAN(q("[data-code]").value)), 320);
+    probeTimer = setTimeout(() => probe(CLEAN(q("[data-code]").value)), 300);
   };
+
+  /** 还没拿到列表时先摆一行字，别留一块空黑。 */
+  function renderPlaceholder(text) {
+    const list = q("[data-rooms]");
+    list.textContent = "";
+    const li = document.createElement("li");
+    li.className = "lobby-empty";
+    li.textContent = tr(text);
+    list.appendChild(li);
+  }
 
   function renderRooms() {
     const list = q("[data-rooms]");
@@ -194,31 +213,35 @@ export function netLobby({
       li.className = "lobby-room";
       const isFull = Number(room.players) >= Number(room.max) && Number(room.max) > 0;
       li.classList.toggle("full", isFull);
+      li.classList.toggle("sel", chosen && chosen.code === room.code);
       const info = document.createElement("div");
       const name = document.createElement("b");
       name.textContent = room.name || "Night ride";
       const meta = document.createElement("span");
-      meta.textContent = `${room.code || "—"} · ${Number(room.players) || 0}/${Number(room.max) || 16}${room.remote ? ` · ${room.server || "LAN"}` : ""}${isFull ? ` · ${tr("Full")}` : ""}`;
+      const where = room.remote ? ` · ${room.server || "LAN"}` : "";
+      meta.textContent = `${room.code || "—"} · ${Number(room.players) || 0}/${Number(room.max) || 16}${where}${isFull ? ` · ${tr("Full")}` : ""}`;
       info.append(name, meta);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = tr("Select");
-      button.addEventListener("click", (e) => {
-        e.stopPropagation();
-        selectRoom(room);
-      });
-      li.append(info, button);
+      const tag = document.createElement("i");
+      tag.className = "lobby-badge";
+      tag.textContent = isFull ? tr("Full") : tr("Open");
+      li.append(info, tag);
       li.addEventListener("click", () => selectRoom(room));
+      li.addEventListener("dblclick", () => {
+        selectRoom(room);
+        joinChosen();
+      });
       list.appendChild(li);
     }
   }
 
-  /** 选中局域网里的一个房间：填房间码并查它还剩哪些颜色，最终由“加入”按钮统一提交。 */
+  /** 选中列表里的一个房间：填房间码、查它还空着哪些颜色。 */
   function selectRoom(room) {
+    chosen = room;
     q("[data-code]").value = room.code || "";
     if (Array.isArray(room.taken)) {
       taken = room.taken.map(Number).filter((n) => n >= 0);
       full = Number(room.players) >= Number(room.max) && Number(room.max) > 0;
+      roomMax = Number(room.max) || SLOT_TOTAL(slots);
       if (!isFree(picked)) {
         const alt = firstFree();
         if (alt >= 0) picked = alt;
@@ -227,6 +250,7 @@ export function netLobby({
     } else {
       probe(room.code || "");
     }
+    renderRooms();
     if (full) setStatus("That room is full.", "full");
     else setStatus("");
   }
@@ -234,11 +258,13 @@ export function netLobby({
   async function loadRooms({ announce = false } = {}) {
     if (busy) return;
     busy = true;
-    if (announce) setStatus("Scanning the LAN…", "scanning");
+    if (announce) setStatus("Scanning the Wi‑Fi…", "scanning");
     try {
       const res = await fetch("/api/rooms/all", { cache: "no-store" });
       const data = await res.json();
       rooms = Array.isArray(data.rooms) ? data.rooms : [];
+      // 选中的房间可能已经关了：清掉高亮，但房间码留着，玩家还能手动试。
+      if (chosen && !rooms.some((r) => r.code === chosen.code)) chosen = null;
       renderRooms();
       setStatus(rooms.length ? tr("Rooms found on this Wi‑Fi.") : "");
     } catch {
@@ -254,6 +280,64 @@ export function netLobby({
     return String(v ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);
   }
 
+  /** 真正进房：颜色、槽位、出生点由服务器裁决，这里只提交“想坐哪”。 */
+  async function startWithRoom(room, code) {
+    if (!room) {
+      setStatus("No room with that code.", "missing");
+      return;
+    }
+    if (full) {
+      setStatus("That room is full.", "full");
+      return;
+    }
+    if (!isFree(picked)) {
+      const alt = firstFree();
+      if (alt < 0) {
+        setStatus("That room is full.", "full");
+        return;
+      }
+      picked = alt;
+    }
+    const name = cleanName(q("[data-name]").value) || getName() || "rider";
+    close();
+    onStart({
+      mode: "join",
+      endpoint: room.endpoint || null,
+      roomId: room.roomId,
+      code: room.code || code || "",
+      slot: picked,
+      hue: slotList()[picked]?.hue ?? getHue(),
+      name,
+    });
+  }
+
+  async function findRoom(code) {
+    let room = rooms.find((r) => (r.code || "").toUpperCase() === code) || null;
+    if (!room) {
+      try {
+        const res = await fetch(`/api/rooms/find?code=${encodeURIComponent(code)}`, { cache: "no-store" });
+        const data = await res.json();
+        room = data?.room || null;
+      } catch {}
+    }
+    return room;
+  }
+
+  /** 左边：加入列表里选中的那个房间。 */
+  async function joinChosen() {
+    if (!chosen) {
+      setStatus("Pick a room on the left first.", "missing");
+      return;
+    }
+    await probe(chosen.code || "");
+    if (full) {
+      setStatus("That room is full.", "full");
+      return;
+    }
+    await startWithRoom(chosen, chosen.code);
+  }
+
+  /** 右边：用手输的房间码加入。 */
   async function joinCode() {
     const code = CLEAN(q("[data-code]").value);
     if (code.length < 6) {
@@ -267,57 +351,25 @@ export function netLobby({
       setStatus("That room is full.", "full");
       return;
     }
-    let free = isFree(picked);
-    if (!free) {
-      const alt = firstFree();
-      if (alt < 0) {
-        setStatus("That room is full.", "full");
-        return;
-      }
-      picked = alt;
-      free = true;
-    }
-    if (!free) return;
-    renderColors();
-
-    let room = rooms.find((r) => (r.code || "").toUpperCase() === code);
-    if (!room) {
-      try {
-        const res = await fetch(`/api/rooms/find?code=${encodeURIComponent(code)}`, { cache: "no-store" });
-        const data = await res.json();
-        room = data?.room || null;
-      } catch {}
-    }
-    if (!room) {
-      setStatus("No room with that code.", "missing");
-      return;
-    }
-
-    const name = cleanName(q("[data-name]").value) || getName() || "rider";
-    close();
-    onStart({
-      mode: "join",
-      endpoint: room.endpoint || null,
-      roomId: room.roomId,
-      code: room.code || "",
-      slot: picked,
-      hue: slotList()[picked]?.hue ?? getHue(),
-      name,
-    });
+    const room = await findRoom(code);
+    await startWithRoom(room, code);
   }
 
   function openPanel(scan = true) {
     open = true;
     panel.classList.add("on");
-    q("[data-title]").textContent = tr("Join a room");
+    q("[data-title]").textContent = tr("Join game");
     q("[data-code]").value = "";
     q("[data-name]").value = getName() || "";
     picked = Number(getSlot?.() ?? 0) || 0;
     taken = null;
     full = false;
+    chosen = null;
     renderColors();
     setStatus("");
     clearInterval(timer);
+    // 先摆一行"正在扫"，列表接口（还要问同网段的其他机器）回来之前不留空白。
+    renderPlaceholder("Scanning the Wi‑Fi…");
     if (scan) {
       loadRooms({ announce: true });
       timer = setInterval(() => loadRooms(), 2500);
@@ -334,7 +386,8 @@ export function netLobby({
   }
 
   q("[data-close]").addEventListener("click", close);
-  q("[data-join]").addEventListener("click", joinCode);
+  q("[data-join]").addEventListener("click", joinChosen);
+  q("[data-join-code]").addEventListener("click", joinCode);
   q("[data-scan]").addEventListener("click", () => loadRooms({ announce: true }));
   q("[data-code]").addEventListener("keydown", (e) => {
     e.stopPropagation();
@@ -346,6 +399,8 @@ export function netLobby({
   });
   q("[data-code]").addEventListener("input", () => {
     q("[data-code]").value = CLEAN(q("[data-code]").value);
+    chosen = null;
+    renderRooms();
     scheduleProbe();
   });
   q("[data-name]").addEventListener("keydown", (e) => {
