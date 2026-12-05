@@ -3119,3 +3119,8 @@ body #pf-card{ display: block !important; grid-template-columns: none !important
 #daily .daily-head b{ padding-right: 2px; }
 /* 档案卡与今日目标之间留一口气 */
 #daily{ margin-top: 10px !important; }
+
+/* 今日目标右侧数字别再被斜切吃掉 */
+#daily .daily-row{ padding-right: 30px !important; }
+#daily .daily-head{ display: flex !important; justify-content: space-between !important; gap: 10px !important; }
+#daily .daily-head b{ font-size: 11.5px !important; letter-spacing: .04em !important; white-space: nowrap; }
