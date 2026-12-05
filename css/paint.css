@@ -1756,3 +1756,9 @@
 }
 .page-tips li:last-child { margin-bottom: 0; }
 .lobby-right .page-tips { margin-top: auto; }
+
+/* 主界面不该有操作提示条（它原来压在画框下沿，看着像一块脏印子） */
+#hud.hidden #hint,
+#hud.hidden ~ #hint,
+#hud.hidden #chat,
+#hud.hidden ~ #chat { display: none !important; }
