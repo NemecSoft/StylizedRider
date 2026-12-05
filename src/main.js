@@ -2215,7 +2215,7 @@ function uf(e) {
     Pu.update(e, X, Z.state === `ride` && Z.joined),
     Z.state !== `ride` && Iu.open && Iu.show(!1),
     Bu.update(e, X, Z.state === `ride` && !Z.theater && !X.flying, Iu.open),
-    Iu.update(e, window.innerWidth, window.innerHeight),
+    Iu.update(e, Z.view.W || window.innerWidth, Z.view.H || window.innerHeight),
     (Wu.loose = Z.theater ? [] : Pu.loose),
     (pu.uBend.value = r),
     (pu.uAlive.value = Z.alive),

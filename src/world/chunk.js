@@ -43,6 +43,8 @@ var bo = 2,
         e.add(this.group),
         (this.focus = { ci: 1e9, cj: 1e9 }),
         (this.built = 0),
+        (this.cool = 0),
+        (this.heapCool = 0),
         (this._v = new Vector3()),
         (this._c = new Vector3());
     }
@@ -251,6 +253,21 @@ var bo = 2,
       }
     }
     work(e) {
+      // 上一帧建块超了预算（一块 12~25 MB 的几何 + 一次显存上传）就空一帧：
+      // 连着建会把"单次卡顿"叠成"连续卡顿风暴"——用户说的"一卡一卡、一会又好了"。
+      if (this.cool > 0) return (this.cool--, (this.lastSplit = [0, 0]));
+      // 堆已经很高时先停手：让 V8 自己回收，比继续往里塞 400 MB 的 Float32Array
+      // 触发一次 major GC（50~100 ms 全线程停顿）划算。最多连停 3 帧——
+      // 加载阶段的 while(pending>0) 循环就靠这个上限保证一定会往前走，不会卡死。
+      try {
+        const mem = performance.memory;
+        if (mem && mem.usedJSHeapSize > 800 * 1048576 && this.pending > 0 && this.heapCool < 3) {
+          this.heapCool++;
+          this.lastSplit = [-1, -1];
+          return;
+        }
+      } catch {}
+      this.heapCool = 0;
       let t = performance.now() + e,
         a0 = performance.now();
       // 先铺"眼皮底下的房子"（近景），再铺远处的画布：反过来会让远景吃掉全部预算，
@@ -276,6 +293,8 @@ var bo = 2,
       } while (performance.now() < t);
       // 分段耗时留给卡顿取证：知道是近景合并还是远景画布在花时间。
       this.lastSplit = [+(n0 - a0).toFixed(2), +(performance.now() - n0).toFixed(2)];
+      // 预算 3.5 ms 却干了 12 ms 以上：说明撞上了一个不可分割的大步骤，下一帧让路。
+      if (performance.now() - a0 > e + 8) this.cool = 2;
     }
     get pending() {
       return this.queue.length + +!!this.job + this.nearQueue.length + +!!this.njob;

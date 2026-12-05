@@ -211,8 +211,17 @@ export function createSunflowers(shared) {
     },
     end() {
       geo.setDrawRange(0, n * 12);
-      aPos.needsUpdate = true;
-      aInfo.needsUpdate = true;
+      // 只传"这一帧真正用到的顶点"，别把 512 株的容量整块推上显存：
+      // 整块上传每帧都是一次驱动同步，正是那种"JS 没花时间但帧还是长了"的来源。
+      const nv = n * 8;
+      if (nv > 0) {
+        if (aPos.clearUpdateRanges) aPos.clearUpdateRanges();
+        if (aInfo.clearUpdateRanges) aInfo.clearUpdateRanges();
+        aPos.addUpdateRange(0, nv * 3);
+        aInfo.addUpdateRange(0, nv * 4);
+        aPos.needsUpdate = true;
+        aInfo.needsUpdate = true;
+      }
     },
     get count() {
       return n;

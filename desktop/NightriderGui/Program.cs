@@ -372,6 +372,11 @@ internal static class Program
                     "--disable-background-timer-throttling " +
                     "--disable-backgrounding-occluded-windows " +
                     "--disable-renderer-backgrounding " +
+                    // 每帧都有几 MB 的临时对象（草丛/地块/小地图），默认 16 MB 的
+                    // young generation 十几次分配就满一次，scavenge + major GC 会让
+                    // 整帧停 50~100 ms——这在游戏里就是"一卡一卡、过会儿又好"。
+                    // 把新生代放大到 32 MB，同样的垃圾量下 GC 次数直接砍掉一大截。
+                    "--js-flags=--max-semi-space-size=32 " +
                     "--disable-features=CalculateNativeWinOcclusion";
                 if (!string.IsNullOrWhiteSpace(debugPort))
                 {

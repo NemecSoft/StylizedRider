@@ -55,12 +55,15 @@ function Fc(t, { onPick: n, onNext: r }) {
   const base = document.createElement(`canvas`);
   let baseU = 0,
     baseKey = ``;
+  // 尺寸只在"真的变了"的时候量：每帧读 clientWidth 会强制一次布局计算，
+  // LoAF 里那批 layout 40~70ms 的长帧就是按这个路子来的。
   function d() {
     let e = a.clientWidth || 208,
       t = Math.min(window.devicePixelRatio || 1, 2);
     (e !== l || t !== u) && ((l = e), (u = t), (o.width = Math.round(e * t)), (o.height = Math.round(e * t)));
   }
   window.addEventListener(`resize`, d);
+  window.addEventListener(`orientationchange`, d);
   let f = Ec,
     p = [],
     m = [],
@@ -106,7 +109,7 @@ function Fc(t, { onPick: n, onNext: r }) {
       t.classList.toggle(`on`, e);
     },
     update(t, n, r, i, a, o, _ = null) {
-      d(), (h -= t), h <= 0 && ((h = 0.25), v(r, i)), (f = damp(f, r.flying ? Dc : Ec, 2.2, t));
+      l || d(), (h -= t), h <= 0 && ((h = 0.25), v(r, i)), (f = damp(f, r.flying ? Dc : Ec, 2.2, t));
       let y = i.target,
         b = l,
         x = b / 2,
