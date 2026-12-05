@@ -3073,3 +3073,49 @@ body #pf-card{ display: block !important; grid-template-columns: none !important
   font-variant-numeric: tabular-nums;
 }
 #net-debug li, #net-debug .dbg-row{ letter-spacing: 0 !important; }
+
+
+/* ══════════════════════════════════════════════════════════════
+   字形定稿 v2：全站只用"创建游戏"那一路字（Caveat 写拉丁 + 楷体写中文）
+   星夜骑手那种粗笔刷（MaShanZheng）从界面里撤掉，不再出现。
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --vg-brush-cn: "Caveat", "KaiTi", "STKaiti", "Kaiti SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --vg-brush-en: "Caveat", "KaiTi", "STKaiti", "Segoe Script", "Noto Serif SC", serif;
+  --vg-ui-font: "Caveat", "KaiTi", "STKaiti", "Kaiti SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+}
+#gallery, #gallery *,
+#hud, #hud *,
+#perf, #perf *, #fps, #toast,
+#net-debug, #net-debug *,
+.panel-modal, .panel-modal *,
+#lobby, #lobby *, #settings, #settings *, #profiles, #profiles *{
+  font-family: var(--vg-ui-font) !important;
+}
+/* 中文标题字号略放大，楷体在小字号下容易发虚 */
+#plaque h1, .vg-panel-title b, .vg-panel-title .vg-panel-name{
+  font-size: 1.06em;
+  letter-spacing: .14em !important;
+}
+#plaque h1{ letter-spacing: .2em !important; }
+
+/* 楷体偏细，靠字重和字号把层级拉开（同一套字，不换字体） */
+#gallery, #hud, .panel-modal, #lobby, #settings, #profiles, #net-debug{ font-weight: 500; }
+#plaque h1{
+  font-size: clamp(32px, 4.3vh, 45px) !important;
+  font-weight: 700 !important;
+  letter-spacing: .18em !important;
+  text-shadow: 0 3px 10px #000000b3;
+}
+#plaque .sub{ font-weight: 500; }
+#main-menu .mm-item .mm-main{ font-weight: 700 !important; }
+.vg-panel-title b, .vg-panel-title .vg-panel-name{ font-weight: 700 !important; }
+#pf-card .pf-stats, #pf-card .pf-sub, #daily .daily-head{ font-weight: 600; }
+#daily .daily-head b{ font-size: 12.5px !important; }
+.panel-sheet h2, .lobby-card h2{ font-weight: 700 !important; }
+
+/* 今日目标行：右侧斜切会吃掉数字，留出缺口宽度 */
+#daily .daily-row{ padding: 8px 24px 8px 12px !important; }
+#daily .daily-head b{ padding-right: 2px; }
+/* 档案卡与今日目标之间留一口气 */
+#daily{ margin-top: 10px !important; }
