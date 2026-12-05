@@ -2324,3 +2324,752 @@
   padding: 9px 38px 9px 28px !important;
 }
 #main-menu .mm-item::before{ inset: 2.5px !important; left: 2.5px !important; right: 2.5px !important; top: 2.5px !important; bottom: 2.5px !important; }
+
+
+/* ══════════════════════════════════════════════════════════════
+   二级页面 = 整窗切页（创建主机 / 加入游戏 / 设置 / 关于）
+   规则来源：用户明确要求"切过来的整体界面 + 一个返回"，不是浮在画上的小窗。
+   ══════════════════════════════════════════════════════════════ */
+.panel-modal:not(.hidden),
+#lobby:not(.hidden),
+#settings:not(.hidden),
+#profiles:not(.hidden){
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 92 !important;
+  padding: 0 !important;
+  place-items: stretch !important;
+  backdrop-filter: none !important;
+  background:
+    radial-gradient(130% 110% at 18% -10%, #1a2949 0%, #0c1424 52%, #05080f 100%) !important;
+}
+.panel-modal:not(.hidden)::before,
+#lobby:not(.hidden)::before,
+#settings:not(.hidden)::before,
+#profiles:not(.hidden)::before{
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    var(--vg-noise),
+    repeating-linear-gradient(45deg, #ffffff05 0 1px, #0000 1px 4px);
+  opacity: .9;
+}
+.panel-sheet,
+.lobby-card,
+.settings-card,
+.profiles-card{
+  position: relative;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: clamp(26px, 4vh, 54px) clamp(30px, 5vw, 110px) clamp(22px, 3.6vh, 44px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  color: #f2e9d2 !important;
+  background: transparent !important;
+  font-family: var(--vg-brush-cn);
+}
+
+/* 页头：返回在左，标题跟着，一条金线压住正文 */
+.panel-sheet > header,
+.lobby-card > header,
+.settings-card > header,
+.profiles-card > header{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: clamp(12px, 1.6vw, 26px);
+  margin: 0 0 clamp(16px, 2.8vh, 32px) !important;
+  padding: 0 0 15px !important;
+  border-bottom: 1px solid #c9a2274d !important;
+  background: none !important;
+}
+.panel-sheet h2,
+.lobby-card h2,
+.settings-card h2,
+.profiles-card h2{
+  color: #f8efd8 !important;
+  font-family: var(--vg-brush-cn);
+  font-size: clamp(21px, 2.9vh, 29px) !important;
+  letter-spacing: .16em !important;
+  text-shadow: 0 2px 8px #000000b3;
+  margin: 0 !important;
+}
+
+/* 返回：小铜牌，不是胶囊药丸 */
+.panel-sheet header button.screen-back,
+.lobby-card header button.screen-back,
+.settings-card header button.screen-back,
+.profiles-card header button.screen-back,
+.lobby-card header .screen-back{
+  width: auto !important;
+  height: auto !important;
+  padding: 8px 16px 8px 12px !important;
+  border-radius: 4px !important;
+  border: 1px solid #c9a2275c !important;
+  background: linear-gradient(180deg, #24365b, #111d33) !important;
+  box-shadow: inset 0 0 0 1px #ffffff12, 0 2px 0 #05080f !important;
+  color: #f0d79a !important;
+  font: 400 13px/1 var(--vg-brush-cn) !important;
+  letter-spacing: .1em;
+}
+.panel-sheet header button.screen-back:hover,
+.lobby-card header button.screen-back:hover,
+.settings-card header button.screen-back:hover,
+.profiles-card header button.screen-back:hover{
+  border-color: #f0c46a !important;
+  color: #fff6d8 !important;
+  background: linear-gradient(180deg, #2c4370, #16233c) !important;
+}
+
+/* 表单标签：金色小字 + 字距 */
+.panel-sheet .fld span,
+.lobby-code > span,
+.lobby-list-head > span,
+.panel-sheet .colors-head span,
+.lobby-colors-head > span{
+  color: #d9c08a !important;
+  font-size: 11px !important;
+  letter-spacing: .18em !important;
+  text-transform: uppercase;
+}
+.panel-sheet .fld input,
+.lobby-code input,
+.lobby-name input{
+  background: #070e1c !important;
+  color: #f6eeda !important;
+  border: 1px solid #c9a2275c !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 2px 7px #000000a6 !important;
+  padding: 10px 12px !important;
+  font-family: var(--vg-brush-cn);
+}
+.panel-sheet .fld input:focus,
+.lobby-code input:focus,
+.lobby-name input:focus{
+  border-color: #f0c46a !important;
+  box-shadow: inset 0 2px 7px #000000a6, 0 0 0 3px #c9a2272b !important;
+  outline: none !important;
+}
+.panel-sheet .fld input::placeholder,
+.lobby-code input::placeholder{ color: #64768f !important; }
+
+/* 注释与说明 */
+.panel-sheet .note,
+.lobby-colors-note,
+.lobby-status,
+.page-tips li{
+  color: #9fb2cd !important;
+  font-family: var(--vg-brush-cn);
+  line-height: 1.7;
+}
+.page-tips{
+  margin-top: 18px !important;
+  padding: 14px 16px !important;
+  border: 1px solid #c9a22733 !important;
+  border-left: 2px solid #c9a227 !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #0e1a30f2, #0a1324f2) !important;
+  box-shadow: inset 0 1px 0 #ffffff10 !important;
+}
+.page-tips b{
+  display: block;
+  margin-bottom: 6px;
+  color: #f0c46a !important;
+  letter-spacing: .12em;
+}
+.page-tips ul{ padding-left: 18px !important; }
+
+/* 主按钮：铜框金面牌；次按钮：暗底铜线 */
+.panel-actions .primary,
+.lobby-actions .primary,
+.settings-card .primary,
+.profiles-card .primary,
+#host-start{
+  border: 1px solid #3a2508 !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #fbe9ae 0%, #d8ad5c 22%, #f3dfa4 44%, #a7762b 74%, #5b3b14 100%) !important;
+  color: #241503 !important;
+  font-weight: 700 !important;
+  letter-spacing: .1em;
+  box-shadow: inset 0 0 0 1px #fff3c880, 0 3px 0 #2a1c08, 0 10px 22px #000000a6 !important;
+  padding: 10px 22px !important;
+}
+.panel-actions .primary:hover,
+.lobby-actions .primary:hover,
+.settings-card .primary:hover,
+.profiles-card .primary:hover,
+#host-start:hover{ filter: brightness(1.07); }
+.panel-actions .primary:active,
+.lobby-actions .primary:active{ transform: translateY(2px); box-shadow: inset 0 0 0 1px #fff3c880, 0 1px 0 #2a1c08, 0 4px 10px #00000099 !important; }
+.panel-actions button:not(.primary),
+.lobby-actions button:not(.primary){
+  border: 1px solid #c9a2274d !important;
+  border-radius: 4px !important;
+  background: #0b1526 !important;
+  color: #e6d9ba !important;
+  padding: 10px 18px !important;
+}
+.panel-actions button:not(.primary):hover,
+.lobby-actions button:not(.primary):hover{ border-color: #e9b93c8c !important; color: #fff3cc !important; }
+
+/* 右侧那幅画：木框 + 内衬 + 落地影 */
+.panel-sheet::after{
+  max-height: min(70vh, 780px) !important;
+  aspect-ratio: 3 / 4 !important;
+  margin-top: 4px !important;
+  border-radius: 2px !important;
+  box-shadow:
+    inset 0 0 0 1px #0a1224,
+    inset 0 0 0 7px #f0e2be,
+    inset 0 0 0 9px #a7762b,
+    0 16px 38px #000000b3 !important;
+}
+
+/* 加入游戏：左列表做成一块暗牌，右栏各自成组 */
+#lobby .lobby-grid{ gap: clamp(18px, 2.6vw, 44px) !important; align-items: start !important; }
+#lobby .lobby-left{
+  padding: 14px 14px 16px !important;
+  border: 1px solid #c9a22733 !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #0e1a30d9, #0a13249e) !important;
+}
+#lobby .lobby-list-head{ margin-bottom: 10px !important; }
+#lobby .lobby-list-head button{
+  border: 1px solid #c9a2274d !important;
+  border-radius: 3px !important;
+  background: #0b1526 !important;
+  color: #d9c08a !important;
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+  letter-spacing: .12em;
+}
+#lobby .lobby-rooms{ background: none !important; }
+#lobby .lobby-room{
+  background: #121e37 !important;
+  border: 1px solid #c9a22733 !important;
+  border-radius: 3px !important;
+  color: #e9dfc6 !important;
+}
+#lobby .lobby-room:hover{ background: #1a2a49 !important; border-color: #e9b93c8c !important; }
+#lobby .lobby-empty{ color: #8fa3bf !important; }
+#lobby .lobby-right .lobby-colors{
+  margin-top: 16px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid #c9a22733 !important;
+}
+#lobby .lobby-code{ margin-bottom: 14px !important; }
+
+/* 设置 / 档案：整页化之后把米色纸上的深字统一提亮 */
+.settings-card, .profiles-card{ color: #f2e9d2 !important; }
+.settings-card h3, .profiles-card h3{ color: #f0c46a !important; letter-spacing: .12em; }
+.settings-card label, .settings-card .set-row, .profiles-card label, .profiles-card p{ color: #dfd3b8 !important; }
+.settings-card .seg, .profiles-card .seg{ background: #0b1526 !important; border: 1px solid #c9a2273d !important; border-radius: 4px !important; }
+
+
+/* ── v3.1 整页修正：撑满窗口后别再出现横向滚动条 / 按钮被拉满 / 灰白块 ── */
+.panel-sheet, .lobby-card, .settings-card, .profiles-card{
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+#lobby, .panel-modal:not(.hidden), #settings:not(.hidden), #profiles:not(.hidden){
+  overflow: hidden !important;
+}
+#lobby .lobby-grid{
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 520px) !important;
+  gap: clamp(20px, 3vw, 52px) !important;
+  align-items: start !important;
+  max-width: 1400px;
+}
+#lobby .lobby-left{
+  display: flex !important;
+  flex-direction: column;
+  min-height: min(46vh, 420px);
+  min-width: 0 !important;
+}
+#lobby .lobby-rooms{
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none;
+}
+#lobby .lobby-empty{
+  flex: 1 1 auto;
+  display: grid; place-items: center;
+  min-height: 150px;
+  color: #8fa3bf !important;
+  font-size: 13px; letter-spacing: .06em;
+  border: 1px dashed #c9a22733;
+  border-radius: 3px;
+  background: #08101f66;
+}
+#lobby .lobby-actions{ margin-top: 12px !important; display: flex; justify-content: flex-end; }
+#lobby .lobby-actions .primary,
+#lobby .lobby-actions button{ width: auto !important; flex: 0 0 auto; }
+
+/* 标签压在输入框上面，不再跟输入框并排挤成一行小字 */
+#lobby .lobby-code{
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+}
+#lobby .lobby-code > span{ font-size: 11px !important; }
+#lobby .lobby-code input{
+  width: 100% !important;
+  font-size: 15px !important;
+  letter-spacing: .12em;
+}
+#lobby .lobby-right{ max-width: 520px; }
+
+/* 剩余颜色：从灰白纸改成暗牌 */
+#lobby .lobby-colors{
+  padding: 13px 14px 12px !important;
+  border: 1px solid #c9a22733 !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #0d1830f2, #091120f2) !important;
+  box-shadow: inset 0 0 0 1px #ffffff0a, inset 0 0 20px #00000059 !important;
+}
+#lobby .lobby-colors-head{ margin-bottom: 10px !important; }
+#lobby .lobby-colors-head b{ color: #f0c46a !important; font-size: 12px; letter-spacing: .1em; }
+#lobby .lobby-colors-note{ font-size: 11.5px !important; margin-top: 9px !important; }
+#lobby .lobby-swatches{ gap: 8px !important; }
+#lobby .lobby-swatches .swatch{ width: 24px !important; height: 24px !important; }
+
+/* 页面里所有说明字再亮一档 */
+.panel-sheet .note, .lobby-colors-note, .lobby-status{ font-size: 12.5px !important; }
+.page-tips li{ font-size: 12.5px !important; }
+.panel-sheet .fld input{ font-size: 15px !important; }
+
+
+/* ══════════════════════════════════════════════════════════════
+   按钮模版 v1（唯一真源）
+   首页"创建游戏"那块牌子就是模版：金铜斜切边框 + 深靛蓝牌面 + 米白字。
+   下面用两组变量控制，所有按钮都从这里取值——改一处，全站跟着变。
+     --vg-rim     边框厚度（默认 3px，小按钮 2px）
+     --vg-rim-g   边框渐变（默认金铜）
+     --vg-face    牌面渐变
+     --vg-ink     字色
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --vg-rim-g: linear-gradient(180deg,#e8cd8e 0%,#c9a227 26%,#f0d99a 46%,#9a6d27 74%,#4a3010 100%);
+  --vg-rim-g-dim: linear-gradient(180deg,#c9a22799 0%,#7d5a2080 50%,#3a250866 100%);
+  --vg-face-1: linear-gradient(180deg,#2a3f76 0%,#1b2b52 46%,#101a34 100%);
+  --vg-face-1-hi: linear-gradient(180deg,#3a5da8 0%,#26407c 46%,#16244c 100%);
+  --vg-face-2: linear-gradient(180deg,#1a2743 0%,#111a2e 60%,#0a1220 100%);
+  --vg-ink: #f8efd8;
+  --vg-ink-dim: #cbbf9f;
+  --vg-ink-hot: #fff6d8;
+}
+
+/* 主牌：页内所有"做事"的按钮 */
+#host-panel .panel-actions button,
+#about-panel .panel-actions button,
+#host-start, #host-cancel, #about-ok,
+#lobby .lobby-actions button,
+#settings .settings-card button,
+#profiles .profiles-card button{
+  display: inline-flex !important;
+  align-items: center; justify-content: center;
+  gap: 9px;
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 11px 26px !important;
+  border: 3px solid transparent !important;
+  border-image: var(--vg-rim-g) 1 !important;
+  border-radius: 0 !important;
+  background-image: var(--vg-face-1) !important;
+  background-clip: padding-box !important;
+  color: var(--vg-ink) !important;
+  font-family: var(--vg-brush-cn) !important;
+  font-size: 14.5px !important;
+  font-weight: 400 !important;
+  letter-spacing: .1em;
+  text-shadow: 0 1px 0 #000000b3, 0 0 6px #0d1a3380;
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    inset 0 -14px 18px -12px #000000a6,
+    0 2px 0 #05080f,
+    0 10px 20px #00000080 !important;
+  transition: filter .12s linear, transform .08s linear;
+}
+#host-panel .panel-actions .primary,
+#about-panel .panel-actions .primary,
+#host-start,
+#lobby .lobby-actions .primary{
+  background-image: var(--vg-face-1-hi) !important;
+}
+#host-panel .panel-actions button:hover,
+#about-panel .panel-actions button:hover,
+#lobby .lobby-actions button:hover,
+#settings .settings-card button:hover,
+#profiles .profiles-card button:hover{
+  filter: brightness(1.16) saturate(1.06);
+  color: var(--vg-ink-hot) !important;
+}
+#host-panel .panel-actions button:active,
+#about-panel .panel-actions button:active,
+#lobby .lobby-actions button:active{
+  transform: translateY(2px) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff1a,
+    inset 0 -10px 16px -12px #000000a6,
+    0 0 0 #05080f,
+    0 4px 10px #00000099 !important;
+}
+#host-panel .panel-actions button:disabled,
+#lobby .lobby-actions button:disabled{ opacity: .45 !important; filter: none !important; }
+
+/* 小牌：返回、刷新、设置页里的次要动作 */
+#host-panel header button.screen-back,
+#about-panel header button.screen-back,
+#lobby header button.screen-back,
+#settings .settings-card header button.screen-back,
+#profiles .profiles-card header button.screen-back,
+#lobby .lobby-list-head button,
+#menu-dock .menu-links button,
+#pf-switch{
+  display: inline-flex !important;
+  align-items: center; justify-content: center;
+  width: auto !important; height: auto !important;
+  padding: 7px 14px !important;
+  border: 2px solid transparent !important;
+  border-image: var(--vg-rim-g-dim) 1 !important;
+  border-radius: 0 !important;
+  background-image: var(--vg-face-2) !important;
+  background-clip: padding-box !important;
+  color: var(--vg-ink-dim) !important;
+  font-family: var(--vg-brush-cn) !important;
+  font-size: 12.5px !important;
+  letter-spacing: .1em;
+  text-shadow: 0 1px 0 #000000b3;
+  box-shadow: inset 0 1px 0 #ffffff1a, 0 1px 0 #05080f !important;
+  transition: filter .12s linear, color .12s linear;
+}
+#host-panel header button.screen-back:hover,
+#about-panel header button.screen-back:hover,
+#lobby header button.screen-back:hover,
+#settings .settings-card header button.screen-back:hover,
+#profiles .profiles-card header button.screen-back:hover,
+#lobby .lobby-list-head button:hover,
+#menu-dock .menu-links button:hover,
+#pf-switch:hover{
+  filter: brightness(1.3);
+  color: var(--vg-ink-hot) !important;
+}
+#pf-switch{ padding: 4px 10px !important; font-size: 11px !important; }
+#lobby .lobby-list-head button{ padding: 5px 11px !important; font-size: 11.5px !important; }
+#menu-dock .menu-links button{ padding: 6px 13px !important; font-size: 12px !important; }
+
+/* 首页那五块：同一套牌面，只是尺寸更大，并把旧的银色/靛蓝手写层撤掉 */
+#main-menu .mm-item::before{ display: none !important; }
+#main-menu .mm-item{
+  border: 3px solid transparent !important;
+  border-image: var(--vg-rim-g) 1 !important;
+  background-image: var(--vg-face-1) !important;
+  background-clip: padding-box !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    inset 0 -16px 20px -14px #000000a6,
+    0 2px 0 #05080f,
+    0 12px 24px #00000080 !important;
+  color: var(--vg-ink) !important;
+}
+#main-menu .mm-item:hover{
+  background-image: var(--vg-face-1-hi) !important;
+  filter: brightness(1.05);
+}
+
+
+/* ── v3.2：大厅（加入游戏）本来靠 .on 类开关，别被整页规则顶成常亮 ── */
+#lobby:not(.on){ display: none !important; }
+#lobby.on{ display: block !important; }
+#lobby .lobby-actions button{ flex: 0 0 auto !important; width: auto !important; }
+#lobby .lobby-empty{
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  color: #9fb2cd !important;
+  font-size: 13px !important;
+  letter-spacing: .06em;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   字形统一 v1：全站只用主菜单按钮那一套字（DESIGN.md §5）
+   之前 HUD 用笔触体、面板用楷体、数字用 Caveat、还有系统 sans，
+   一个界面里三种字形，看着就乱。现在只留一个令牌 --vg-ui-font。
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --vg-ui-font: var(--vg-brush-cn);
+}
+#gallery, #gallery *,
+#hud, #hud *,
+#perf, #perf *,
+#fps,
+#toast,
+.panel-modal, .panel-modal *,
+#lobby, #lobby *,
+#settings, #settings *,
+#profiles, #profiles *{
+  font-family: var(--vg-ui-font) !important;
+}
+/* 键帽、坐标、帧率这类等宽需求也走同一套字，只靠字距保持对齐 */
+#hint kbd, #hud .num, #perf, #fps, #coords b, #cycle b{
+  font-family: var(--vg-ui-font) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .06em;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   面板模版 v1 —— 结构直接照抄 D:/AI/aigames/test1/index.html
+   抄的是它的骨架，不是它的羊皮纸色：
+     标题条（蓝渐变 + 金内框 + 两端宝石卷草徽记）
+     牌面（底纹 + 双重内框 + 暗角）
+     底轨（一条木色横梁，左右各一枚铆钉压住）
+   颜色仍走 DESIGN.md 色板，牌面用深靛蓝，保证米白字读得清。
+   ══════════════════════════════════════════════════════════════ */
+.vg-panel{
+  position: relative !important;
+  padding: 0 !important;
+  border: 2px solid #2a2118 !important;
+  border-radius: 2px !important;
+  background: none !important;
+  box-shadow:
+    inset 0 0 0 2px #b99a5a,
+    inset 0 0 0 3px #5b3b14,
+    0 14px 30px #03061ac2 !important;
+}
+.vg-panel-title{
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  margin: 0 !important;
+  padding: 0 34px !important;
+  border: 0 !important;
+  border-bottom: 2px solid #2a2118 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(180deg, #131e4a 0%, #1e3077 18%, #3f5fb2 44%, #2c4892 56%, #131e4a 100%) !important;
+  box-shadow: inset 0 0 0 2px #b99a5a, inset 0 0 0 3px #5b3b14 !important;
+  clip-path: none !important;
+  transform: none !important;
+  left: auto !important; top: auto !important;
+  min-width: 0 !important;
+  color: #f7efd6 !important;
+}
+.vg-panel-title b,
+.vg-panel-title .vg-panel-name{
+  position: relative;
+  z-index: 2;
+  font-family: var(--vg-ui-font) !important;
+  font-size: 16px !important;
+  letter-spacing: .12em !important;
+  color: #fff6dd !important;
+  text-shadow: 0 2px 3px #000000cc;
+  white-space: nowrap;
+}
+.vg-panel-title > span:not(.vg-panel-name){
+  position: relative;
+  z-index: 2;
+  font-size: 11px !important;
+  color: #d8cba8 !important;
+  letter-spacing: .1em;
+}
+.vg-panel-title > b#daily-close{
+  margin-left: auto;
+  color: #e9b93c !important;
+  font-size: 13px !important;
+}
+.vg-crest{
+  position: absolute;
+  top: 50%;
+  width: 30px;
+  height: 40px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #000000a6);
+}
+.vg-crest--l{ left: -12px; }
+.vg-crest--r{ right: -12px; transform: translateY(-50%) scaleX(-1); }
+
+.vg-panel-body{
+  position: relative;
+  padding: 13px 14px 15px !important;
+  background-image:
+    var(--vg-noise),
+    radial-gradient(120% 90% at 50% 0%, #2b3f6b 0%, #0000 62%),
+    linear-gradient(180deg, #1a2743 0%, #121c33 58%, #0d1626 100%) !important;
+  background-blend-mode: screen, normal, normal !important;
+  box-shadow: inset 0 0 0 1px #a58e5c59, inset 0 0 26px #00000080 !important;
+  color: var(--vg-ink);
+  display: block !important;
+}
+.vg-panel-foot{
+  position: absolute;
+  left: -4px; right: -4px; bottom: -6px;
+  height: 12px;
+  border: 1px solid #2a2118;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8f7d58, #5b4a2a 55%, #2a2118);
+  box-shadow: inset 0 1px 0 #d9c79a;
+}
+.vg-rivet{
+  position: absolute;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 2px 3px #000000a6);
+}
+.vg-rivet--l{ left: -7px; }
+.vg-rivet--r{ right: -7px; transform: scaleX(-1); }
+
+/* 档案卡内部：头像 | 称号与经验 | 底部数据 */
+#pf-card{ margin: 0 0 4px !important; width: 100% !important; }
+#pf-card .vg-panel-body{
+  display: grid !important;
+  grid-template-columns: 40px minmax(0, 1fr) auto !important;
+  grid-template-areas: "avatar info switch" "stats stats stats" !important;
+  align-items: center !important;
+  gap: 10px 12px !important;
+}
+#pf-card #pf-avatar{ grid-area: avatar !important; width: 36px; height: 36px; }
+#pf-card .pf-info{ grid-area: info !important; }
+#pf-card .pf-stats{ grid-area: stats !important; border-top: 1px solid #ffffff1f; padding-top: 8px; }
+#pf-card #pf-switch{
+  grid-area: switch !important;
+  position: static !important;
+  right: auto !important; bottom: auto !important;
+}
+#pf-card .vg-panel-title{ height: 40px; }
+
+/* 今日目标：牌面里只有行，行本身做成 test1 那种右端斜切的行条 */
+#daily{ margin: 0 0 12px !important; width: 100% !important; }
+#daily .vg-panel-title{ height: 38px; }
+#daily .vg-panel-body{ padding: 10px 12px 12px !important; }
+#daily #daily-rows{ display: grid; gap: 7px; }
+#daily .daily-row{
+  padding: 7px 12px !important;
+  background: linear-gradient(90deg, #0000000f 0%, #0000005e 6%, #0000005e calc(100% - 14px), #0000001a 100%) !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+  position: relative;
+}
+#daily .daily-row::after{
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: #ffffff1c;
+}
+#daily .daily-head{ color: #dfe9f7 !important; }
+#daily .daily-head b{ color: #fbe9ae !important; }
+#daily .daily-bar{ margin-top: 6px !important; height: 5px !important; }
+
+
+/* ── 面板正文排版修正：头像 | 称号+经验 一行，数据一行，档案钮压右下 ── */
+#pf-card .vg-panel-body{
+  display: grid !important;
+  grid-template-columns: 40px minmax(0, 1fr) !important;
+  grid-template-areas: "avatar info" "stats stats" !important;
+  align-items: start !important;
+  gap: 11px 12px !important;
+  padding: 14px 14px 46px !important;
+}
+#pf-card #pf-avatar{ grid-area: avatar !important; width: 38px !important; height: 38px !important; margin-top: 2px !important; }
+#pf-card .pf-info{
+  grid-area: info !important;
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+#pf-card .pf-sub{ justify-content: flex-start !important; gap: 10px !important; }
+#pf-card #pf-title{ font-size: 12px !important; color: #b9cbe8 !important; }
+#pf-card #pf-xp-label{ font-size: 10.5px !important; color: #cbbf9f !important; }
+#pf-card .pf-xp{ width: 100% !important; margin-top: 0 !important; }
+#pf-card .pf-stats{
+  grid-area: stats !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px 16px !important;
+  margin: 0 !important;
+  padding-top: 9px !important;
+  border-top: 1px solid #ffffff1f !important;
+  font-size: 11px !important;
+  color: #b9cbe8 !important;
+}
+#pf-card .pf-stats b{ color: #f7efd6 !important; }
+#pf-card #pf-switch{
+  position: absolute !important;
+  right: 12px !important; bottom: 10px !important;
+  margin: 0 !important;
+}
+#pf-card .vg-panel-title b{ font-size: 17px !important; }
+#pf-card .vg-panel-title #pf-level{
+  margin-left: 2px;
+  font-size: 11px !important;
+  color: #f0c46a !important;
+  letter-spacing: .1em;
+}
+
+/* 今日目标：行字再大一档 */
+#daily .daily-head{ font-size: 12px !important; }
+#daily .daily-head b{ font-size: 12px !important; letter-spacing: .06em; }
+
+
+/* ── 档案卡正文：改用 flex 排，彻底压掉前面几层 grid 打架的写法 ── */
+body #pf-card .vg-panel-body{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 14px 14px 46px !important;
+}
+body #pf-card #pf-avatar{
+  flex: 0 0 38px !important;
+  width: 38px !important; height: 38px !important;
+  margin: 0 !important;
+}
+body #pf-card .pf-info{
+  flex: 1 1 180px !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+body #pf-card .pf-sub{ display: flex !important; gap: 10px !important; justify-content: flex-start !important; }
+body #pf-card .pf-stats{
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px 16px !important;
+  margin: 0 !important;
+  padding-top: 9px !important;
+  border-top: 1px solid #ffffff1f !important;
+  font-size: 11px !important;
+  color: #b9cbe8 !important;
+}
+body #pf-card #pf-switch{ position: absolute !important; right: 12px !important; bottom: 10px !important; }
+
+/* 今日目标：标题条压到面板顶上，别浮在半空 */
+body #daily .vg-panel-title{ margin: 0 !important; }
+body #daily .vg-panel-body{ padding: 10px 12px 12px !important; }
+body #pf-card{ display: block !important; grid-template-columns: none !important; grid-template-areas: none !important; }
+
+/* 联机调试面板也归到同一套字（数值仍用表格数字对齐） */
+#net-debug, #net-debug *{
+  font-family: var(--vg-ui-font) !important;
+  font-variant-numeric: tabular-nums;
+}
+#net-debug li, #net-debug .dbg-row{ letter-spacing: 0 !important; }

@@ -42,6 +42,53 @@
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe9ae"/><stop offset=".35" stop-color="#d8ad5c"/>
+      <stop offset=".7" stop-color="#9a6d27"/><stop offset="1" stop-color="#5b3b14"/>
+    </linearGradient>
+    <linearGradient id="gGoldV" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5b3b14"/><stop offset=".3" stop-color="#d8ad5c"/>
+      <stop offset=".55" stop-color="#fbe9ae"/><stop offset="1" stop-color="#8a5f20"/>
+    </linearGradient>
+    <radialGradient id="gBall" cx=".35" cy=".3" r=".8">
+      <stop offset="0" stop-color="#fff6d2"/><stop offset=".4" stop-color="#e0b765"/>
+      <stop offset="1" stop-color="#6e4a1c"/>
+    </radialGradient>
+    <radialGradient id="gGem" cx=".35" cy=".3" r=".85">
+      <stop offset="0" stop-color="#d6f1ff"/><stop offset=".35" stop-color="#4aa8e8"/>
+      <stop offset="1" stop-color="#0d3a78"/>
+    </radialGradient>
+    <linearGradient id="gRivet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e4d6ae"/><stop offset=".5" stop-color="#9c8760"/>
+      <stop offset="1" stop-color="#3f3321"/>
+    </linearGradient>
+    <symbol id="ornCrest" viewBox="0 0 86 116">
+      <g fill="none" stroke="#2c2112" stroke-width="7" stroke-linecap="round">
+        <path d="M80 14C56 2 26 10 24 30c-2 16 16 20 18 8 1-8-8-10-9-4"/>
+        <path d="M80 102C56 114 26 106 24 86c-2-16 16-20 18-8 1 8-8 10-9 4"/>
+        <path d="M52 58c10-14 26-12 30 0"/>
+      </g>
+      <g fill="none" stroke="url(#gGold)" stroke-width="4.2" stroke-linecap="round">
+        <path d="M80 14C56 2 26 10 24 30c-2 16 16 20 18 8 1-8-8-10-9-4"/>
+        <path d="M80 102C56 114 26 106 24 86c-2-16 16-20 18-8 1 8-8 10-9 4"/>
+        <path d="M52 58c10-14 26-12 30 0"/>
+      </g>
+      <circle cx="34" cy="58" r="30" fill="#2c2112"/>
+      <circle cx="34" cy="58" r="27" fill="url(#gGoldV)"/>
+      <circle cx="34" cy="58" r="22" fill="#2c2112"/>
+      <circle cx="34" cy="58" r="20" fill="url(#gGem)"/>
+      <ellipse cx="27" cy="50" rx="7" ry="5" fill="#ffffff88" transform="rotate(-30 27 50)"/>
+    </symbol>
+    <symbol id="ornRivet" viewBox="0 0 38 38">
+      <rect x="1.5" y="1.5" width="35" height="35" fill="url(#gRivet)" stroke="#241c10" stroke-width="3"/>
+      <rect x="9" y="9" width="20" height="20" fill="none" stroke="#3b2f1c" stroke-width="3"/>
+      <rect x="15" y="15" width="8" height="8" fill="#3b2f1c"/>
+    </symbol>
+  </defs>
+</svg>
+
     <!-- 3D 画布：游戏本体全画在这一张上 -->
     <canvas id="gl"></canvas>
 
@@ -59,19 +106,28 @@
         <h1>Starry Nightrider</h1>
         <p class="sub">after Vincent van Gogh &middot; <em>The Starry Night</em>, 1889</p>
         <!-- 玩家档案：名字、等级、称号、星星、里程、送达数 -->
-        <div id="pf-card">
-          <div id="pf-avatar"><span>✦</span></div>
-          <div class="pf-info">
-            <div class="pf-line"><b id="pf-name">Rider</b><span id="pf-level">Lv.1</span></div>
-            <div class="pf-sub"><span id="pf-title">Night Rider</span><span id="pf-xp-label">0 / 100 XP</span></div>
-            <div class="pf-xp"><i id="pf-xp-fill"></i></div>
+        <div id="pf-card" class="vg-panel">
+          <div class="vg-panel-title">
+            <svg class="vg-crest vg-crest--l" aria-hidden="true"><use href="#ornCrest"/></svg>
+            <svg class="vg-crest vg-crest--r" aria-hidden="true"><use href="#ornCrest"/></svg>
+            <b id="pf-name">Rider</b><span id="pf-level">Lv.1</span>
           </div>
-          <div class="pf-stats">
-            <span><b id="pf-stars">0</b> ✦</span>
-            <span><b id="pf-distance">0.0 km</b></span>
-            <span><b id="pf-deliveries">0</b> <i class="pf-delivered">delivered</i></span>
+          <div class="vg-panel-body">
+            <div id="pf-avatar"><span>✦</span></div>
+            <div class="pf-info">
+              <div class="pf-sub"><span id="pf-title">Night Rider</span><span id="pf-xp-label">0 / 100 XP</span></div>
+              <div class="pf-xp"><i id="pf-xp-fill"></i></div>
+            </div>
+            <div class="pf-stats">
+              <span><b id="pf-stars">0</b> ✦</span>
+              <span><b id="pf-distance">0.0 km</b></span>
+              <span><b id="pf-deliveries">0</b> <i class="pf-delivered">delivered</i></span>
+            </div>
+            <button id="pf-switch" type="button">Profiles</button>
           </div>
-          <button id="pf-switch" type="button">Profiles</button>
+          <div class="vg-panel-foot"></div>
+          <svg class="vg-rivet vg-rivet--l" aria-hidden="true"><use href="#ornRivet"/></svg>
+          <svg class="vg-rivet vg-rivet--r" aria-hidden="true"><use href="#ornRivet"/></svg>
         </div>
         <!--
           主菜单：现代游戏的竖排列表。
@@ -84,9 +140,16 @@
         画框由 JS 算，挂在右侧；这里只负责菜单本身和两条小链接。
       -->
       <div id="menu-dock">
-      <div id="daily">
-        <div class="daily-title"><span>Today’s ride</span><b id="daily-close">✦</b></div>
-        <div id="daily-rows"></div>
+      <div id="daily" class="vg-panel">
+        <div class="vg-panel-title daily-title">
+          <svg class="vg-crest vg-crest--l" aria-hidden="true"><use href="#ornCrest"/></svg>
+          <svg class="vg-crest vg-crest--r" aria-hidden="true"><use href="#ornCrest"/></svg>
+          <span class="vg-panel-name">Today’s goals</span><b id="daily-close">✦</b>
+        </div>
+        <div class="vg-panel-body"><div id="daily-rows"></div></div>
+        <div class="vg-panel-foot"></div>
+        <svg class="vg-rivet vg-rivet--l" aria-hidden="true"><use href="#ornRivet"/></svg>
+        <svg class="vg-rivet vg-rivet--r" aria-hidden="true"><use href="#ornRivet"/></svg>
       </div>
         <nav id="main-menu" aria-label="Main menu">
           <button type="button" class="mm-item" id="menu-host" data-menu="host">
@@ -347,7 +410,7 @@
           <p class="note" id="host-color-note"></p>
         </div>
         <div class="panel-actions">
-          <button id="host-start" type="button" class="primary">Start riding</button>
+          <button id="host-start" type="button" class="primary">Start game</button>
           <button id="host-cancel" type="button">Cancel</button>
         </div>
         <div class="page-tips">
