@@ -53,21 +53,29 @@
 }
 
 #map-list {
-  background: var(--vg-plate-cream) center / 100% 100% no-repeat;
+  /* 画纸本身已经是暖米色，但底下垫一层实色：卡片压在亮色街面上时不会"透"成一片，
+     文字和背景的明度差才能稳住（用户反馈字看不清就是这个原因）。 */
+  background:
+    var(--vg-plate-cream) center / 100% 100% no-repeat,
+    #efd6a4;
   padding: 12px 15px 14px 14px;
   gap: 2px;
   color: var(--vg-ink);
+  /* 一圈细墨线 + 更实的投影，把卡片从明亮的地面上"抬"起来 */
+  box-shadow:
+    0 0 0 1.5px #0c1a30b3,
+    0 14px 30px #050914d9;
 }
 
 .map-head {
   position: relative;
   font-family: var(--vg-brush-cn);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 400;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: none;
-  color: var(--vg-cobalt);
-  text-shadow: none;
+  color: #0f1e37;
+  text-shadow: 0 1px 0 #fffdf0b3;
   padding: 0 2px 7px;
   align-items: baseline;
 }
@@ -85,7 +93,7 @@
   font-family: var(--vg-brush-en);
   font-size: 15px;
   letter-spacing: 0.01em;
-  color: #2b4874;
+  color: #14294a;
   opacity: 1;
   text-transform: none;
 }
@@ -95,10 +103,10 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  color: #2b4874;
+  color: #14294a;
   padding: 0 2px;
   font-size: 15px;
-  border-bottom: 1.5px solid #2b4874b3;
+  border-bottom: 1.5px solid #14294ab3;
 }
 
 .map-row {
@@ -167,23 +175,28 @@
 .map-name {
   align-self: flex-start;
   font-family: var(--vg-brush-cn);
-  font-size: 16.5px;
+  font-size: 18px;
   font-weight: 400;
-  letter-spacing: 0.03em;
-  color: #221a0c;
+  letter-spacing: 0.02em;
+  color: #0c0903;
+  /* 笔刷字的笔画细，压在米色纸上还会显得发虚；一层极浅的纸色浮雕把笔画"压"出来 */
+  text-shadow: 0 1px 0 #fffdf4cc;
 }
 .map-kind {
   align-self: flex-start;
   font-family: var(--vg-brush-cn);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: #2b4874;
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  color: #132a49;
+  text-shadow: 0 1px 0 #fffdf4a6;
 }
 .map-dist {
   font-family: var(--vg-brush-en);
-  font-size: 15px;
-  color: #2b2414;
-  background: radial-gradient(ellipse at 40% 50%, #fbf2da8c, #fbf2da00 74%);
+  font-size: 16px;
+  color: #0b0802;
+  /* app.css 里给了 0.82 的透明度，那是深色主题下的取舍；米色纸上必须拉满才读得清 */
+  opacity: 1;
+  background: radial-gradient(ellipse at 40% 50%, #fbf1d6f2, #fbf1d600 78%);
   border-radius: 8px;
   padding: 0 7px;
 }
