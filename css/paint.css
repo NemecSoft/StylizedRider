@@ -1383,3 +1383,6 @@
 .lobby-card input[data-code] { font-size: 24px; }
 
 .lobby-card ul.lobby-rooms { justify-content: flex-start; align-content: flex-start; }
+
+#host-color-note { margin-top: 12px; line-height: 1.6; }
+.panel-sheet .panel-actions { margin-top: 18px; }
