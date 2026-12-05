@@ -53,35 +53,55 @@
 }
 
 #map-list {
-  /* 像一块描图纸板：外面是米色画框（plate-cream 的纸纹与墨线），
-     里面挖一块深色的板面，字是用浅色"写"在上面的。 */
+  /* 像一幅装框的夜景油画：外圈是雕刻木框（暖木纹 + 上下打光），
+     里面绷着一块深靛蓝亚麻画布，字是用浅色"画"在布上的。 */
   position: relative;
   isolation: isolate;
   background:
-    var(--vg-plate-cream) center / 100% 100% no-repeat,
-    #efd6a4;
-  padding: 14px 16px 16px 15px;
+    /* 木纹：一条亮一条暗的细丝，叠在暖木色渐变上，才不是一块塑料板 */
+    repeating-linear-gradient(90deg, #ffffff12 0 1px, #00000000 1px 4px),
+    repeating-linear-gradient(88deg, #00000014 0 2px, #00000000 2px 11px),
+    linear-gradient(160deg, #8a5c36 0%, #6d4727 32%, #8f6238 64%, #5f3f22 100%);
+  background-blend-mode: overlay, multiply, normal;
+  padding: 19px 18px 18px 18px;
   gap: 2px;
-  color: #f4ead2;
-  /* 一圈细墨线 + 更实的投影，把卡片从明亮的地面上"抬"起来 */
+  color: #f0e6cf;
+  /* 木框的立体：外沿深线、内侧上亮下暗，再压一层投影把画抬离地面 */
   box-shadow:
-    0 0 0 1.5px #0c1a30b3,
-    0 14px 30px #050914d9;
+    0 0 0 1px #2c1c0e,
+    inset 0 0 0 1px #ffffff33,
+    inset 0 3px 10px #ffffff26,
+    inset 0 -7px 16px #1c10078c,
+    0 14px 30px #05080db3;
 }
-/* 深色板面：顶部一点冷光、底部更沉，加一道斜向的"玻璃反光"，别让它flat成一块纯黑 */
+/* 内衬的雕槽：亚麻布外压一圈凹陷的线脚 + 一道极细金线 */
+#map-list::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 0;
+  box-shadow:
+    inset 0 1px 0 #ffd9a04d,
+    inset 0 -1px 0 #2a1a0ca6,
+    0 0 0 1px #c9a22759;
+}
+/* 亚麻画布：双向极细织纹 + 顶部冷光 + 四周暗角，看着是"布"不是"色块" */
 #map-list::before {
   content: "";
   position: absolute;
-  inset: 9px;
-  border-radius: 8px;
+  inset: 7px;
+  border-radius: 7px;
   z-index: -1;
   background:
-    linear-gradient(152deg, #ffffff14 0 16%, #ffffff00 44%) 0 0 / 100% 100% no-repeat,
-    radial-gradient(ellipse 120% 82% at 50% 0%, #1b2431 0%, #0d1219 46%, #070a0f 100%);
+    repeating-linear-gradient(45deg, #ffffff08 0 1px, #00000000 1px 3px),
+    repeating-linear-gradient(-45deg, #0000000f 0 1px, #00000000 1px 3px),
+    linear-gradient(152deg, #ffffff10 0 14%, #ffffff00 42%) 0 0 / 100% 100% no-repeat,
+    radial-gradient(ellipse 120% 85% at 50% 0%, #1d2a3d 0%, #131c2a 55%, #0d141f 100%);
   box-shadow:
     inset 0 0 0 1px #000000a6,
-    inset 0 2px 0 #ffffff12,
-    inset 0 -14px 26px #0000008c;
+    inset 0 0 24px #00000073;
 }
 #map-list > * {
   position: relative;
@@ -95,9 +115,9 @@
   font-weight: 400;
   letter-spacing: 0.06em;
   text-transform: none;
-  color: #f7efd8;
+  color: #f4e6c2;
   text-shadow:
-    0 0 14px #ffd76859,
+    0 0 14px #ffd7683d,
     0 1px 0 #000000b3;
   padding: 0 2px 7px;
   align-items: baseline;
@@ -116,7 +136,7 @@
   font-family: var(--vg-brush-en);
   font-size: 15px;
   letter-spacing: 0.01em;
-  color: #cfe0f7;
+  color: #b9c9dc;
   opacity: 1;
   text-transform: none;
 }
@@ -126,10 +146,10 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  color: #cfe0f7;
+  color: #b9c9dc;
   padding: 0 2px;
   font-size: 15px;
-  border-bottom: 1.5px solid #cfe0f780;
+  border-bottom: 1.5px solid #b9c9dc85;
 }
 
 .map-row {
@@ -138,7 +158,7 @@
   border-radius: 9px;
   padding: 5px 7px 5px 2px;
   gap: 9px;
-  color: #f4ead2;
+  color: #f0e6cf;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition:
@@ -146,7 +166,7 @@
     transform 0.18s;
 }
 .map-row:hover {
-  background: radial-gradient(ellipse 74% 120% at 32% 50%, #ffd76824, #ffd76800 72%);
+  background: radial-gradient(ellipse 74% 120% at 32% 50%, #e0b87826, #e0b87800 72%);
 }
 .map-row.off {
   display: none;
@@ -175,8 +195,8 @@
   box-shadow:
     inset 0 -2px 6px #1a120659,
     inset 0 1px 0 #ffffff80,
-    0 0 0 1.5px #f7ecd0f2,
-    0 0 0 3px #06090fb3,
+    0 0 0 1.5px #ecd9acf2,
+    0 0 0 3px #2c1c0ecc,
     0 2px 7px #000000a6;
   background-blend-mode: normal, multiply, normal, overlay;
   filter: saturate(1.16) brightness(1.05);
@@ -207,7 +227,7 @@
   font-weight: 400;
   letter-spacing: 0.02em;
   /* 深色板面上的字：浅米色 + 一点暖光晕，像用浅色笔写在黑板上 */
-  color: #f7efd6;
+  color: #f8f0dc;
   text-shadow:
     0 0 12px #ffe9a847,
     0 1px 0 #000000b3;
@@ -217,24 +237,24 @@
   font-family: var(--vg-brush-cn);
   font-size: 13.5px;
   letter-spacing: 0.03em;
-  color: #a9c1de;
+  color: #a7b8cb;
   text-shadow: 0 1px 0 #000000b3;
 }
 .map-dist {
   font-family: var(--vg-brush-en);
   font-size: 16px;
-  color: #ffe4a0;
+  color: #ecc98a;
   /* app.css 里给了 0.82 的透明度，那是给深色主题定的一半不透明；板面上要读清就必须拉满 */
   opacity: 1;
   background: none;
   border-radius: 8px;
   padding: 0 7px;
   text-shadow:
-    0 0 10px #ffcf5c3d,
+    0 0 10px #e0b8783d,
     0 1px 0 #000000b3;
 }
 .map-arrow {
-  color: #9fc4ff;
+  color: #e0b878;
 }
 
 #map-disc {
